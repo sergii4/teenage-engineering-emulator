@@ -58,9 +58,12 @@ test('7.1 — make a beat from scratch — every step advances in order', async 
   const { down, up, click, pad } = clickSetup(dom);
   const sleepMs = 100;
 
-  // Step 1 — new project (state starts at 6)
+  // Step 1 — new project (MAIN + pad 6)
+  down(document.getElementById('btn-main'));
+  down(pad(5)); up(pad(5)); up(document.getElementById('btn-main'));
   await sleep(sleepMs);
-  assert.equal(state.stepIdx, 1, 'step 1 accepted — empty project 6–9');
+  assert.equal(state.projectSelected, true, 'MAIN + pad 6 selected empty project');
+  assert.equal(state.stepIdx, 1, 'step 1 advanced after project selected');
 
   // Step 2 — load sounds in group A
   click(document.getElementById('btn-sound'));
@@ -190,7 +193,9 @@ test('7.2 — sequencing a beat from scratch — step navigation works', async (
   tabs.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true }));
   assert.equal(state.path, '7.2');
 
-  // Step 1 — new project
+  // Step 1 — new project (MAIN + pad 6)
+  down(document.getElementById('btn-main'));
+  down(pad(5)); up(pad(5)); up(document.getElementById('btn-main'));
   await sleep(100);
   assert.equal(state.stepIdx, 1);
 

@@ -14,6 +14,7 @@ export function createState() {
   return {
     mode: 'main',
     project: 6,
+    projectSelected: false,
     groups: { A: Array(12).fill(null), B: Array(12).fill(null), C: Array(12).fill(null), D: Array(12).fill(null) },
     currentGroup: 'A',
     currentPad: 0,

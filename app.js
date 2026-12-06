@@ -352,6 +352,7 @@ function init() {
 function reset() {
   state.mode = 'main';
   state.project = 6;
+  state.projectSelected = false;
   state.groups = { A: Array(12).fill(null), B: Array(12).fill(null), C: Array(12).fill(null), D: Array(12).fill(null) };
   state.currentGroup = 'A';
   state.currentPad = 0;
@@ -391,6 +392,7 @@ function initProjectSelect() {
     padEl.addEventListener('pointerdown', () => {
       if (mainHeld) {
         state.project = 6 + (i - 5);
+        state.projectSelected = true;
         render();
       }
     });

@@ -157,11 +157,10 @@ test('stepOne returns the pattern to step 1 and sets the flag', () => {
 });
 
 // ---- tutorial checks ----
-test('7.1 step 1 requires an empty project (6-9)', () => {
+test('7.1 step 1 requires the MAIN+pad empty-project gesture', () => {
   const step = TUTORIALS['7.1'][0];
-  assert.equal(step.check(stateWith({ project: 5 })), false);
-  assert.equal(step.check(stateWith({ project: 6 })), true);
-  assert.equal(step.check(stateWith({ project: 9 })), true);
+  assert.equal(step.check(stateWith({ projectSelected: false })), false);
+  assert.equal(step.check(stateWith({ projectSelected: true })), true);
 });
 
 test('7.1 step 2 requires 4 drums in group A', () => {

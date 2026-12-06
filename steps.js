@@ -5,7 +5,7 @@ export const STEPS_71 = [
   { id: 'new-project', title: 'New project', controls: ['main', 'pad-6', 'pad-7', 'pad-8', 'pad-9', 'pad-10', 'pad-11', 'pad-12'],
     hint: 'Hold MAIN and press a pad to select an empty project.',
     official: 'Hold (main) and one of the pads (1-9) to select an empty project.',
-    check: (s) => s.project >= 6 },
+    check: (s) => s.projectSelected },
   { id: 'load-sounds', title: 'Load some sounds', controls: ['sound', 'group-a', 'minus', 'plus'],
     hint: 'Press SOUND, select group A, then use − and + to fill pads 1-4 with drum sounds.',
     official: 'Press (sound) to go to sound mode, then select group A and one of the pads. Use (minus) and (plus) to scroll through the available sounds.',
@@ -72,7 +72,7 @@ export const STEPS_71 = [
 export const STEPS_72 = [
   { id: 'new-project', title: 'New project', controls: ['main', 'pad-6', 'pad-7', 'pad-8', 'pad-9', 'pad-10', 'pad-11', 'pad-12'],
     hint: 'Hold MAIN and press a pad (6-9).',
-    check: (s) => s.project >= 6 },
+    check: (s) => s.projectSelected },
   { id: 'load-sounds', title: 'Load some sounds', controls: ['sound', 'group-a', 'minus', 'plus'],
     hint: 'Press SOUND, select group A, use - and + to fill pads 1-4.',
     check: (s) => countSamples(s.groups, 'A', 'drums') >= 4 },
