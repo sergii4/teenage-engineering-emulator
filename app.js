@@ -302,7 +302,7 @@ function bindButton(id, down, up) {
 }
 
 function initPads() {
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 12; i++) {
     const btn = document.createElement('button');
     btn.className = 'pad';
     btn.dataset.ctl = `pad-${i + 1}`;
@@ -399,6 +399,53 @@ function init() {
     render();
   });
 
+  // rotary knobs — pointer drag rotates within ±135°, maps to input value
+  function bindRotary(dial, input, max, step) {
+    let dragging = false;
+        let startAngle = -135 + (parseFloat(input.value) / max) * 270;
+    let anchorY = 0;
+    const apply = (angle) => {
+      const val = Math.round(((angle + 135) / 270) * max / step) * step;
+      input.value = String(val);
+      dial.querySelector('.knob-pointer').style.transform = `translate(-50%, -100%) rotate(${angle}deg)`;
+      input.dispatchEvent(new window.Event('input', { bubbles: true }));
+    };
+    dial.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      dragging = true;
+      anchorY = e.clientY;
+      try { dial.setPointerCapture(e.pointerId); } catch {}
+    });
+    dial.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const angle = Math.max(-135, Math.min(135, Math.round(startAngle - (e.clientY - anchorY) / 1.5)));
+      apply(angle);
+    });
+    const end = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      startAngle = -135 + (parseFloat(input.value) / max) * 270;
+      try { dial.releasePointerCapture(e.pointerId); } catch {}
+    };
+    dial.addEventListener('pointerup', end);
+    dial.addEventListener('pointerleave', end);
+    apply(-135 + (parseFloat(input.value) / max) * 270);
+  }
+  document.querySelectorAll('.knob-dial').forEach((dial) => {
+    const input = dial.parentElement && dial.previousElementSibling && dial.previousElementSibling.tagName === 'INPUT'
+      ? dial.previousElementSibling
+      : document.getElementById(dial.dataset.dial);
+    const max = parseFloat(input.max || '100');
+    const step = parseFloat(input.step || '1');
+    bindRotary(dial, input, max, step);
+  });
+
+  // volume knob — master gain
+  $('knob-vol').addEventListener('input', (e) => {
+    audio.ensure();
+    if (audio.master) audio.master.gain.value = e.target.value / 100;
+  });
+
   // knobs
   $('knob-x').addEventListener('input', (e) => {
     state.intervalIdx = parseInt(e.target.value, 10);
@@ -432,7 +479,7 @@ function init() {
 function reset() {
   state.mode = 'main';
   state.project = 6;
-  state.groups = { A: Array(9).fill(null), B: Array(9).fill(null), C: Array(9).fill(null), D: Array(9).fill(null) };
+  state.groups = { A: Array(12).fill(null), B: Array(12).fill(null), C: Array(12).fill(null), D: Array(12).fill(null) };
   state.currentGroup = 'A';
   state.currentPad = 0;
   state.patternSteps = 16;

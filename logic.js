@@ -3,7 +3,7 @@
 export const DRUM_SAMPLES = ['kick', 'snare', 'hat', 'clap', 'tom', 'rim', 'perc', 'shaker'];
 export const BASS_SAMPLES = ['sub', 'pluck', 'growl', 'pulse', '808'];
 export const MELODY_SAMPLES = ['lead', 'pluck', 'pad', 'bell', 'arp', 'flute'];
-export const SCALE = [60, 62, 64, 65, 67, 69, 71, 72, 74]; // C4..D5
+export const SCALE = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79]; // C4..G5
 export const INTERVALS = ['1/8', '1/8T', '1/16', '1/16T', '1/32'];
 export const FX_TYPES = ['delay', 'reverb', 'distortion', 'chorus', 'filter', 'compressor'];
 export const CAT_BY_GROUP = { A: 'drums', B: 'bass', C: 'melody', D: 'sample' };
@@ -14,7 +14,7 @@ export function createState() {
   return {
     mode: 'main',
     project: 6,
-    groups: { A: Array(9).fill(null), B: Array(9).fill(null), C: Array(9).fill(null), D: Array(9).fill(null) },
+    groups: { A: Array(12).fill(null), B: Array(12).fill(null), C: Array(12).fill(null), D: Array(12).fill(null) },
     currentGroup: 'A',
     currentPad: 0,
     patternSteps: 16,
@@ -103,7 +103,7 @@ export function stepOne(state) {
 
 export const TUTORIALS = {
   '7.1': [
-    { id: 'new-project', title: 'New project', controls: ['main', 'pad-6', 'pad-7', 'pad-8', 'pad-9'],
+    { id: 'new-project', title: 'New project', controls: ['main', 'pad-6', 'pad-7', 'pad-8', 'pad-9', 'pad-10', 'pad-11', 'pad-12'],
       hint: 'Hold MAIN and press a pad (6–9) to select an empty project.',
       check: (s) => s.project >= 6 },
     { id: 'load-sounds', title: 'Load some sounds', controls: ['sound', 'group-a', 'minus', 'plus'],
@@ -136,7 +136,7 @@ export const TUTORIALS = {
     { id: 'sample-mode', title: 'Sample mode', controls: ['group-d', 'sample'],
       hint: 'Press group D, then press SAMPLE.',
       check: (s) => s.mode === 'sample' && s.currentGroup === 'D' },
-    { id: 'record-sample', title: 'Record a sample', controls: ['pad-1', 'pad-2', 'pad-3', 'pad-4', 'pad-5', 'pad-6', 'pad-7', 'pad-8', 'pad-9'],
+    { id: 'record-sample', title: 'Record a sample', controls: ['pad-1', 'pad-2', 'pad-3', 'pad-4', 'pad-5', 'pad-6', 'pad-7', 'pad-8', 'pad-9', 'pad-10', 'pad-11', 'pad-12'],
       hint: 'Press and hold a pad in SAMPLE mode, then release. Press the pad again to hear it.',
       check: (s) => s.groups.D.some((p) => p && p.cat === 'sample') },
     { id: 'add-to-beat', title: 'Add the sample to the beat', controls: ['main'],
@@ -153,7 +153,7 @@ export const TUTORIALS = {
       check: (s) => s.scenes.length >= 4 },
   ],
   '7.2': [
-    { id: 'new-project', title: 'New project', controls: ['main', 'pad-6', 'pad-7', 'pad-8', 'pad-9'],
+    { id: 'new-project', title: 'New project', controls: ['main', 'pad-6', 'pad-7', 'pad-8', 'pad-9', 'pad-10', 'pad-11', 'pad-12'],
       hint: 'Hold MAIN and press a pad (6–9).',
       check: (s) => s.project >= 6 },
     { id: 'load-sounds', title: 'Load some sounds', controls: ['sound', 'group-a', 'minus', 'plus'],

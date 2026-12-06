@@ -3,13 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>EP–133 K.O.II — interactive emulator</title>
+  <title>EP–133 K.O. II — interactive emulator</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="top">
     <div class="brand">
-      <span class="logo">EP</span>
       <div>
         <h1>EP–133 K.O. II</h1>
         <p>interactive emulator — tutorial + free play</p>
@@ -41,49 +40,79 @@
 
     <section class="stage">
       <div class="koii" id="koii">
+        <div class="ports" aria-hidden="true">
+          <span class="port port-white">OUTPUT</span>
+          <span class="port port-orange">INPUT</span>
+          <span class="port port-dark">SYNC</span>
+          <span class="port port-dark">MIDI</span>
+          <span class="port port-usb">USB</span>
+          <span class="port port-power">POWER</span>
+        </div>
         <div class="koii-top">
-          <div class="screen" id="screen"></div>
-          <div class="knob-row">
-            <label class="knob" data-ctl="knob-x" title="X knob — note interval (TIMING)">
-              <input type="range" id="knob-x" min="0" max="4" step="1" value="2">
-              <span class="knob-label">X</span>
+          <div class="koii-brand">
+            <div class="brand-name">K.O. II</div>
+            <div class="brand-sub">サンプラー</div>
+            <div class="brand-tag">128 MB SAMPLER COMPOSER</div>
+          </div>
+          <div class="speaker" aria-hidden="true"></div>
+        </div>
+
+        <div class="screen" id="screen"></div>
+
+        <div class="face-grid">
+          <div class="col-left">
+            <label class="knob knob-volume" data-ctl="knob-volume" title="Volume">
+              <input type="range" id="knob-vol" min="0" max="100" step="1" value="85">
+              <span class="knob-label">VOL</span>
             </label>
-            <label class="knob" data-ctl="knob-y" title="Y knob — FX amount (FX)">
-              <input type="range" id="knob-y" min="0" max="100" step="1" value="0">
-              <span class="knob-label">Y</span>
+            <button class="face-btn small-btn" data-ctl="keys" id="btn-keys">KEYS</button>
+            <label class="vfader-wrap" title="FX amount">
+              <span class="vfader-label">FX</span>
+              <input type="range" class="vfader" data-ctl="fader" id="fader" min="0" max="100" step="1" value="0">
             </label>
+          </div>
+
+          <div class="col-pads">
+            <div class="pads-grid">
+              <div class="groups">
+                <button class="grp active" data-ctl="group-a" data-group="A">A</button>
+                <button class="grp" data-ctl="group-b" data-group="B">B</button>
+                <button class="grp" data-ctl="group-c" data-group="C">C</button>
+                <button class="grp" data-ctl="group-d" data-group="D">D</button>
+              </div>
+              <div class="pads" id="pads"></div>
+            </div>
+          </div>
+
+          <div class="col-right">
+            <div class="knob-pod">
+              <label class="knob knob-orange" data-ctl="knob-x" title="X knob — note interval (TIMING)">
+                <input type="range" id="knob-x" min="0" max="4" step="1" value="2" aria-hidden="true">
+                <div class="knob-dial" data-dial="knob-x" role="slider" aria-label="X knob"><div class="knob-pointer"></div></div>
+                <span class="knob-label">X</span>
+              </label>
+              <label class="knob knob-dark" data-ctl="knob-y" title="Y knob — FX amount (FX)">
+                <input type="range" id="knob-y" min="0" max="100" step="1" value="0" aria-hidden="true">
+                <div class="knob-dial" data-dial="knob-y" role="slider" aria-label="Y knob"><div class="knob-pointer"></div></div>
+                <span class="knob-label">Y</span>
+              </label>
+            </div>
+            <div class="mode-btns">
+              <button class="face-btn mode-btn" data-ctl="main" id="btn-main">MAIN</button>
+              <button class="face-btn mode-btn" data-ctl="sound" id="btn-sound">SOUND</button>
+              <button class="face-btn mode-btn" data-ctl="timing" id="btn-timing">TIMING</button>
+              <button class="face-btn mode-btn" data-ctl="fx" id="btn-fx">FX</button>
+              <button class="face-btn mode-btn sample-btn" data-ctl="sample" id="btn-sample">SAMPLE</button>
+            </div>
           </div>
         </div>
 
-        <div class="groups">
-          <button class="grp active" data-ctl="group-a" data-group="A">A</button>
-          <button class="grp" data-ctl="group-b" data-group="B">B</button>
-          <button class="grp" data-ctl="group-c" data-group="C">C</button>
-          <button class="grp" data-ctl="group-d" data-group="D">D</button>
-        </div>
-
-        <div class="pads" id="pads"></div>
-
         <div class="btn-row">
-          <button class="face-btn" data-ctl="main" id="btn-main">MAIN</button>
-          <button class="face-btn" data-ctl="sound" id="btn-sound">SOUND</button>
-          <button class="face-btn" data-ctl="keys" id="btn-keys">KEYS</button>
-          <button class="face-btn" data-ctl="fx" id="btn-fx">FX</button>
-          <button class="face-btn" data-ctl="sample" id="btn-sample">SAMPLE</button>
-          <button class="face-btn" data-ctl="timing" id="btn-timing">TIMING</button>
-        </div>
-        <div class="btn-row">
-          <button class="face-btn" data-ctl="record" id="btn-record">RECORD</button>
+          <button class="face-btn small-btn" data-ctl="shift" id="btn-shift">SHIFT</button>
+          <button class="face-btn small-btn" data-ctl="minus" id="btn-minus">−</button>
+          <button class="face-btn small-btn" data-ctl="plus" id="btn-plus">+</button>
+          <button class="face-btn record" data-ctl="record" id="btn-record">RECORD</button>
           <button class="face-btn play" data-ctl="play" id="btn-play">PLAY</button>
-          <button class="face-btn" data-ctl="shift" id="btn-shift">SHIFT</button>
-          <button class="face-btn small" data-ctl="minus" id="btn-minus">−</button>
-          <button class="face-btn small" data-ctl="plus" id="btn-plus">+</button>
-        </div>
-
-        <div class="fader-row">
-          <span class="fader-label">FX</span>
-          <input type="range" class="fader" data-ctl="fader" id="fader" min="0" max="100" step="1" value="0">
-          <span class="fader-label">amount</span>
         </div>
       </div>
     </section>

@@ -14,7 +14,7 @@ function stateWith(overrides = {}) {
   return s;
 }
 function padsWith(group, cat, count, sample) {
-  return Array.from({ length: 9 }, (_, i) => (i < count ? { cat, sample: sample || (cat === 'drums' ? DRUM_SAMPLES[i % DRUM_SAMPLES.length] : cat === 'bass' ? BASS_SAMPLES[i % BASS_SAMPLES.length] : MELODY_SAMPLES[i % MELODY_SAMPLES.length]) } : null));
+  return Array.from({ length: 12 }, (_, i) => (i < count ? { cat, sample: sample || (cat === 'drums' ? DRUM_SAMPLES[i % DRUM_SAMPLES.length] : cat === 'bass' ? BASS_SAMPLES[i % BASS_SAMPLES.length] : MELODY_SAMPLES[i % MELODY_SAMPLES.length]) } : null));
 }
 
 // ---- createState ----
@@ -22,7 +22,7 @@ test('createState starts fresh: empty groups, project 6, main mode', () => {
   const s = createState();
   assert.equal(s.mode, 'main');
   assert.equal(s.project, 6);
-  assert.deepEqual(s.groups.A, Array(9).fill(null));
+  assert.deepEqual(s.groups.A, Array(12).fill(null));
   assert.deepEqual(s.scenes, []);
   assert.equal(s.scene.length, 0);
   assert.equal(s.patternSteps, 16);
