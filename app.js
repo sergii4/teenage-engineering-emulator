@@ -400,6 +400,20 @@ function initProjectSelect() {
       }
     });
   }
+  // keyboard equivalent: MAIN armed + digits 6-9 / letters A-D
+  const keyToProject = { '6': 6, '7': 7, '8': 8, '9': 9, 'a': 6, 'b': 7, 'c': 8, 'd': 9, 'A': 6, 'B': 7, 'C': 8, 'D': 9 };
+  document.addEventListener('keydown', (e) => {
+    const armed = mainHeld || Date.now() <= mainArmDeadline;
+    if (!armed || state.mode !== 'main') return;
+    const target = keyToProject[e.key];
+    if (target !== undefined) {
+      state.project = target;
+      state.projectSelected = true;
+      mainArmDeadline = 0;
+      render();
+      e.preventDefault();
+    }
+  });
 }
 
 init();

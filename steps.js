@@ -3,7 +3,7 @@ import { countSamples } from './logic.js';
 
 export const STEPS_71 = [
   { id: 'new-project', title: 'New project', controls: ['main', 'pad-6', 'pad-7', 'pad-8', 'pad-9', 'pad-10', 'pad-11', 'pad-12'],
-    hint: 'Press MAIN, then press a pad (6–9) to select an empty project.',
+    hint: 'Press MAIN, then press pad 6–9 (or keys 6–9 / A–D) to select an empty project.',
     official: 'Hold (main) and one of the pads (1-9) to select an empty project. (On a single pointer: press MAIN, then press pad 6–9 within 3 seconds.)',
     check: (s) => s.projectSelected },
   { id: 'load-sounds', title: 'Load some sounds', controls: ['sound', 'group-a', 'minus', 'plus'],
@@ -71,7 +71,7 @@ export const STEPS_71 = [
 // 7.2 — "sequencing a beat from scratch" (official guide order)
 export const STEPS_72 = [
   { id: 'new-project', title: 'New project', controls: ['main', 'pad-6', 'pad-7', 'pad-8', 'pad-9', 'pad-10', 'pad-11', 'pad-12'],
-    hint: 'Press MAIN, then press a pad (6–9) to select an empty project.',
+    hint: 'Press MAIN, then press pad 6–9 (or keys 6–9 / A–D) to select an empty project.',
     check: (s) => s.projectSelected },
   { id: 'load-sounds', title: 'Load some sounds', controls: ['sound', 'group-a', 'minus', 'plus'],
     hint: 'Press SOUND, select group A, use - and + to fill pads 1-4.',
