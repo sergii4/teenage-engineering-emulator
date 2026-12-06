@@ -69,7 +69,8 @@ function renderScreen() {
     l1 = INTERVALS[s.intervalIdx];
     l2 = 'timing';
   }
-  screenEl.innerHTML = `<div class="line1">${l1}</div><div class="line2">${l2}</div>`;
+  const content = $('screen-content');
+  if (content) content.innerHTML = `<div class="line1">${l1}</div><div class="line2">${l2}</div>`;
   screenEl.classList.toggle('rec', s.playing && s.armed);
 }
 

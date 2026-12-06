@@ -1,0 +1,10 @@
+import { chromium } from 'playwright-core';
+import { readFileSync } from 'node:fs';
+const svg = readFileSync('/Users/sergii4/Downloads/ep-133.svg', 'utf8');
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const page = await browser.newPage({ viewport: { width: 900, height: 800 }, deviceScaleFactor: 2 });
+const w = svg.match(/<svg/) ? svg : `<svg>${svg}</svg>`;
+await page.setContent(`<body style="margin:0;background:#222;display:flex;align-items:center;justify-content:center;height:100vh">${w}</body>`);
+await page.screenshot({ path: '/tmp/ep133-ref.png' });
+await browser.close();
+console.log('done');
