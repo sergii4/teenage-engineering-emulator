@@ -385,7 +385,7 @@ function initProjectSelect() {
   let mainHeld = false;
   mainBtn.addEventListener('pointerdown', () => { mainHeld = true; });
   mainBtn.addEventListener('pointerup', () => { mainHeld = false; });
-  mainBtn.addEventListener('pointerleave', () => { mainHeld = false; });
+  mainBtn.addEventListener('pointercancel', () => { mainHeld = false; });
   for (let i = 5; i < 12; i++) {
     const padEl = hotspot(`pad-${i + 1}`);
     if (!padEl) continue;
