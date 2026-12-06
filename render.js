@@ -1,0 +1,102 @@
+// DOM rendering — reads state, writes DOM. Nothing else writes DOM.
+import { INTERVALS } from './logic.js';
+import { STEPS_71, STEPS_72 } from './steps.js';
+
+export const TUTORIALS = {
+  '7.1': STEPS_71,
+  '7.2': STEPS_72,
+};
+
+const $ = (id) => document.getElementById(id);
+const screenEl = () => $('screen');
+const tutProgress = () => $('tut-progress');
+const tutHint = () => $('tut-hint');
+const tutSteps = () => $('tut-steps');
+export const hotspot = (id) => document.querySelector(`[data-ctl="${id}"]`);
+const padHotspots = () => document.querySelectorAll('.hotspot[data-ctl^="pad-"]');
+
+export function currentStep(state) {
+  const steps = state.path === 'free' ? [] : TUTORIALS[state.path];
+  return steps[state.stepIdx] || null;
+}
+
+export function applyHighlight(ids) {
+  document.querySelectorAll('.hl').forEach((el) => el.classList.remove('hl'));
+  if (!ids) return;
+  ids.forEach((id) => {
+    const el = hotspot(id);
+    if (el) el.classList.add('hl');
+  });
+}
+
+export function renderPads(state) {
+  const group = state.currentGroup;
+  padHotspots().forEach((el) => {
+    const i = parseInt(el.dataset.ctl.slice(4), 10) - 1;
+    el.classList.toggle('recorded', !!state.groups[group][i]);
+  });
+}
+
+export function renderGroups(state) {
+  document.querySelectorAll('.hotspot[data-group]').forEach((g) => {
+    g.classList.toggle('active', g.dataset.group === state.currentGroup);
+  });
+}
+
+function renderScreenLines(state) {
+  const s = state;
+  const step = s.currentStep;
+  const bar = Math.floor(step / 16) + 1;
+  const beat = Math.floor((step % 16) / 4) + 1;
+  const sub = (step % 4) + 1;
+  const len = 'ln.' + Math.max(1, Math.round(s.patternSteps / 16));
+  let l1 = '', l2 = '';
+  if (s.mode === 'main') { l1 = `${bar}.${beat}.${sub}`; l2 = `${len}  ${INTERVALS[s.intervalIdx]}`; }
+  else if (s.mode === 'sound') {
+    const p = s.groups[s.currentGroup][s.currentPad];
+    l1 = `${s.currentGroup}${s.currentPad + 1}`;
+    l2 = p ? `#${p.sample}` : 'empty';
+  } else if (s.mode === 'fx') {
+    const fx = s.fx[s.currentGroup];
+    l1 = `${s.currentGroup} ${fx.type}`;
+    l2 = `${Math.round(fx.amt * 100)}%`;
+  } else if (s.mode === 'sample') {
+    const p = s.groups[s.currentGroup][s.currentPad];
+    l1 = 'sample';
+    l2 = p ? 'recorded' : 'ready';
+  } else if (s.mode === 'keys') {
+    const p = s.groups[s.currentGroup][s.currentPad];
+    l1 = 'keys';
+    l2 = p ? p.sample : 'empty';
+  } else if (s.mode === 'timing') {
+    l1 = INTERVALS[s.intervalIdx];
+    l2 = 'timing';
+  }
+  screenEl().innerHTML = `<div class="line1">${l1}</div><div class="line2">${l2}</div>`;
+  screenEl().classList.toggle('rec', s.playing && s.armed);
+}
+
+export function renderScreen(state) { renderScreenLines(state); }
+
+export function renderSteps(state) {
+  const steps = state.path === 'free' ? [] : TUTORIALS[state.path];
+  const current = steps[state.stepIdx] || null;
+  tutProgress().textContent = steps.length
+    ? (current ? `Step ${state.stepIdx + 1} of ${steps.length}` : 'Complete')
+    : 'Free play';
+  tutHint().textContent = state.path === 'free'
+    ? 'Free play — experiment with the controls. No validation.'
+    : (current ? current.hint : 'Beat complete — try free play or reset.');
+  tutSteps().innerHTML = steps.map((s, i) => {
+    const cls = i < state.stepIdx ? 'done' : (i === state.stepIdx ? 'current' : '');
+    return `<li class="${cls}"><span class="n">${i + 1}</span><span>${s.title}</span></li>`;
+  }).join('');
+  applyHighlight(current ? current.controls : null);
+}
+
+export function render(state) {
+  renderPads(state);
+  renderGroups(state);
+  renderScreen(state);
+  renderSteps(state);
+}

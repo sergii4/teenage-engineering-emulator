@@ -2,10 +2,11 @@
 import { AudioEngine } from './audio.js';
 
 import {
-  SCALE, INTERVALS, BPM,
-  createState, stepNotes, TUTORIALS,
+  SCALE, BPM,
+  createState, stepNotes,
   commitScene, navigateStep, increasePattern, cycleFx, scrollSample, changeInterval, recordSample, stepOne,
 } from './logic.js';
+import { render as renderView, TUTORIALS, hotspot } from './render.js';
 
 const audio = new AudioEngine();
 export const state = createState();
@@ -16,97 +17,9 @@ let sampleRecording = null;
 
 // ---------- helpers ----------
 const $ = (id) => document.getElementById(id);
-const screenEl = $('screen');
-const tutProgress = $('tut-progress');
-const tutHint = $('tut-hint');
-const tutSteps = $('tut-steps');
-
-const hotspot = (id) => document.querySelector(`[data-ctl="${id}"]`);
-const padHotspots = () => document.querySelectorAll('.hotspot[data-ctl^="pad-"]');
-
 function setFlag(name) { state.flags[name] = true; }
 
-// ---------- render ----------
-function renderPads() {
-  const group = state.currentGroup;
-  padHotspots().forEach((el) => {
-    const i = parseInt(el.dataset.ctl.slice(4), 10) - 1;
-    const p = state.groups[group][i];
-    el.classList.toggle('recorded', !!p);
-  });
-}
-
-function renderGroups() {
-  document.querySelectorAll('.hotspot[data-group]').forEach((g) => {
-    g.classList.toggle('active', g.dataset.group === state.currentGroup);
-  });
-}
-
-function renderScreen() {
-  const s = state;
-  const step = s.currentStep;
-  const bar = Math.floor(step / 16) + 1;
-  const beat = Math.floor((step % 16) / 4) + 1;
-  const sub = (step % 4) + 1;
-  const len = 'ln.' + Math.max(1, Math.round(s.patternSteps / 16));
-  let l1 = '', l2 = '';
-  if (s.mode === 'main') { l1 = `${bar}.${beat}.${sub}`; l2 = `${len}  ${INTERVALS[s.intervalIdx]}`; }
-  else if (s.mode === 'sound') {
-    const p = s.groups[s.currentGroup][s.currentPad];
-    l1 = `${s.currentGroup}${s.currentPad + 1}`;
-    l2 = p ? `#${p.sample}` : 'empty';
-  } else if (s.mode === 'fx') {
-    const fx = s.fx[s.currentGroup];
-    l1 = `${s.currentGroup} ${fx.type}`;
-    l2 = `${Math.round(fx.amt * 100)}%`;
-  } else if (s.mode === 'sample') {
-    const p = s.groups[s.currentGroup][s.currentPad];
-    l1 = 'sample';
-    l2 = p ? 'recorded' : 'ready';
-  } else if (s.mode === 'keys') {
-    const p = s.groups[s.currentGroup][s.currentPad];
-    l1 = 'keys';
-    l2 = p ? p.sample : 'empty';
-  } else if (s.mode === 'timing') {
-    l1 = INTERVALS[s.intervalIdx];
-    l2 = 'timing';
-  }
-  screenEl.innerHTML = `<div class="line1">${l1}</div><div class="line2">${l2}</div>`;
-  screenEl.classList.toggle('rec', s.playing && s.armed);
-}
-
-function applyHighlight(ids) {
-  document.querySelectorAll('.hl').forEach((el) => el.classList.remove('hl'));
-  if (!ids) return;
-  ids.forEach((id) => {
-    const el = document.querySelector(`[data-ctl="${id}"]`);
-    if (el) el.classList.add('hl');
-  });
-}
-
-function renderTutorial() {
-  const steps = state.path === 'free' ? [] : TUTORIALS[state.path];
-  const current = steps[state.stepIdx];
-  tutProgress.textContent = steps.length
-    ? (current ? `Step ${state.stepIdx + 1} of ${steps.length}` : 'Complete')
-    : 'Free play';
-  tutHint.textContent = state.path === 'free'
-    ? 'Free play — experiment with the controls. No validation.'
-    : (current ? current.hint : 'Beat complete — try free play or reset.');
-  tutSteps.innerHTML = steps.map((s, i) => {
-    const cls = i < state.stepIdx ? 'done' : (i === state.stepIdx ? 'current' : '');
-    return `<li class="${cls}"><span class="n">${i + 1}</span><span>${s.title}</span></li>`;
-  }).join('');
-  applyHighlight(current ? current.controls : null);
-}
-
-function render() {
-  renderPads();
-  renderGroups();
-  renderScreen();
-  renderTutorial();
-  checkTutorial();
-}
+function render() { renderView(state); checkTutorial(); }
 
 // ---------- tutorial advance ----------
 function checkTutorial() {
@@ -117,7 +30,7 @@ function checkTutorial() {
     if (step.check(state)) { state.stepIdx++; advanced = true; }
     else break;
   }
-  if (advanced) renderTutorial();
+  if (advanced) renderView(state);
 }
 
 // ---------- pads ----------
@@ -128,7 +41,7 @@ function flashPad(i) {
   setTimeout(() => el.classList.remove('flash'), 160);
 }
 
-function audition(pad, padIdx) {
+function audition(pad, _padIdx) {
   const group = state.currentGroup;
   if (pad.cat === 'drums') audio.playDrum(pad.sample);
   else if (pad.cat === 'sample') audio.playSampleBlip({ fx: state.fx[group] });
@@ -336,7 +249,7 @@ function init() {
 
   // fx — hold for punch-in, tap for fx menu
   let fxStart = 0;
-  bindButton('btn-fx', (e) => {
+  bindButton('btn-fx', () => {
     fxStart = Date.now();
     state.fxHeld = true;
   }, () => {
@@ -347,7 +260,7 @@ function init() {
 
   // record — tap to arm, hold for step-sequence / pattern grow
   let recStart = 0;
-  bindButton('btn-record', (e) => {
+  bindButton('btn-record', () => {
     recStart = Date.now();
     state.recordHeld = true;
   }, () => {

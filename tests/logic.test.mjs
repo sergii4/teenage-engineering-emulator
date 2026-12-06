@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createState, countSamples, stepNotes, commitScene, navigateStep, increasePattern,
-  cycleFx, scrollSample, changeInterval, recordSample, stepOne, TUTORIALS,
-  DRUM_SAMPLES, BASS_SAMPLES, MELODY_SAMPLES, SCALE, INTERVALS, FX_TYPES,
-} from './logic.js';
+  cycleFx, scrollSample, changeInterval, recordSample, stepOne,
+  DRUM_SAMPLES, BASS_SAMPLES, MELODY_SAMPLES, INTERVALS, FX_TYPES,
+} from '../logic.js';
+import { TUTORIALS } from '../render.js';
 
 // ---- helpers ----
 function stateWith(overrides = {}) {
