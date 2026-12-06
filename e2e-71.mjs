@@ -2,10 +2,10 @@
 import { chromium } from 'playwright-core';
 const URL_ = process.argv[2] || 'https://teenage-engineering-emulator.vercel.app/';
 const shotDir = '/tmp/e2e-71';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 mkdirSync(shotDir, { recursive: true });
 
-const browser = await chromium.launch({ channel: 'chrome', headless: false });
+const browser = await chromium.launch({ channel: 'chrome', headless: process.argv.includes('--headed') ? false : true, args: ['--no-sandbox'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
 await page.goto(URL_, { waitUntil: 'networkidle' });
 
@@ -17,13 +17,6 @@ const shot = (name) => page.screenshot({ path: `${shotDir}/${name}.png` });
 const pad = (n) => page.locator(`.hotspot[data-ctl="pad-${n}"]`);
 const group = (g) => page.locator(`[data-group="${g}"]`);
 const btn = (id) => page.locator(`#${id}`);
-
-const assertStep = (expected, name) => {
-  if (String(expected).padStart(2, '0') + ' of 16' !== String(read.progress).slice(0, 2)) {
-    console.error(`FAIL ${name}: expected step ${expected}, got ${read.progress}`);
-    process.exit(1);
-  }
-};
 
 await page.click('#tut-toggle');
 console.log('after toggle:', JSON.stringify(await read()));

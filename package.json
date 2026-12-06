@@ -6,7 +6,9 @@
     "test": "node --test tests/*.mjs && npx eslint .",
     "test:unit": "node --test tests/*.mjs",
     "lint": "npx eslint .",
-    "validate": "node validate.mjs"
+    "validate": "node validate.mjs",
+    "e2e": "node e2e-71.mjs",
+    "verify": "npm run validate && npm test && npm run e2e"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
