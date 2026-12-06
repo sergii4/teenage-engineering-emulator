@@ -107,17 +107,16 @@ body.tutorial-open .tutorial { display: flex; }
   border-radius: 6px; touch-action: none; user-select: none; z-index: 3;
   outline: none;
 }
-.hotspot.hl { outline: 3px solid #ff6a1a; outline-offset: 2px; animation: pulse 1s infinite; }
+.hotspot.hl, .knob-dial-grab.hl { outline: 2px dashed rgba(255, 140, 60, 0.55); outline-offset: 3px; }
 .hotspot.flash { background: rgba(255, 210, 90, 0.45); }
 .hotspot.recorded { background: rgba(78, 205, 196, 0.35); }
 .hotspot.rec-on { background: rgba(255, 90, 40, 0.4); }
 .hotspot.play-on { background: rgba(120, 255, 140, 0.3); }
 .knob-dial-grab { position: absolute; background: transparent; border: 0; cursor: pointer; z-index: 3; border-radius: 50%; }
-.knob-dial-grab.hl { outline: 3px solid #ff6a1a; outline-offset: 2px; animation: pulse 1s infinite; }
 
 .fader-input {
   position: absolute; z-index: 3; opacity: 0; cursor: ns-resize;
   writing-mode: vertical-lr; direction: rtl;
 }
-.fader-input.hl { outline: 3px solid #ff6a1a; outline-offset: 2px; opacity: 0.25; }
+.fader-input.hl { outline: 2px dashed rgba(255, 140, 60, 0.55); outline-offset: 3px; opacity: 0.15; }
 @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
