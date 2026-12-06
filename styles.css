@@ -38,7 +38,13 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .tut-toggle:hover { background: #f05a24; }
 .layout { flex: 1; display: grid; grid-template-columns: 1fr; min-height: 0; }
 body.tutorial-open .layout { grid-template-columns: 320px 1fr; }
-@media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+@media (max-width: 980px) {
+  .layout { grid-template-columns: 1fr; }
+  body.tutorial-open .layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .tutorial { border-right: none; border-bottom: 1px solid #e0e0e0; }
+  .stage { min-height: 55vh; }
+  .koii { width: min(460px, 96vw); }
+}
 
 /* ---------- tutorial panel ---------- */
 .tutorial {
