@@ -163,12 +163,12 @@ test('7.1 step 1 requires the MAIN+pad empty-project gesture', () => {
   assert.equal(step.check(stateWith({ projectSelected: true })), true);
 });
 
-test('7.1 step 2 requires 4 drums in group A', () => {
+test('7.1 step 2 requires at least 1 drum in group A', () => {
   const step = TUTORIALS['7.1'][1];
   const s = stateWith();
-  s.groups.A = padsWith('A', 'drums', 3);
+  s.groups.A = padsWith('A', 'drums', 0);
   assert.equal(step.check(s), false);
-  s.groups.A = padsWith('A', 'drums', 4);
+  s.groups.A = padsWith('A', 'drums', 1);
   assert.equal(step.check(s), true);
 });
 
