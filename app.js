@@ -383,16 +383,20 @@ function reset() {
 function initProjectSelect() {
   const mainBtn = $('btn-main');
   let mainHeld = false;
+  let mainArmDeadline = 0;
   mainBtn.addEventListener('pointerdown', () => { mainHeld = true; });
-  mainBtn.addEventListener('pointerup', () => { mainHeld = false; });
+  mainBtn.addEventListener('pointerup', () => { mainHeld = false; mainArmDeadline = Date.now() + 3000; });
   mainBtn.addEventListener('pointercancel', () => { mainHeld = false; });
+  const projectPads = new Set([5, 6, 7, 8, 9, 10, 11]);
   for (let i = 5; i < 12; i++) {
     const padEl = hotspot(`pad-${i + 1}`);
     if (!padEl) continue;
     padEl.addEventListener('pointerdown', () => {
-      if (mainHeld) {
+      const armed = mainHeld || Date.now() <= mainArmDeadline;
+      if (armed && state.mode === 'main') {
         state.project = 6 + (i - 5);
         state.projectSelected = true;
+        mainArmDeadline = 0;
         render();
       }
     });
