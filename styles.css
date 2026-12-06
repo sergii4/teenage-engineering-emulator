@@ -41,20 +41,20 @@ body.tutorial-open .layout { grid-template-columns: 320px 1fr; }
 @media (max-width: 980px) {
   .layout, body.tutorial-open .layout { grid-template-columns: 1fr !important; }
   body.tutorial-open .layout { grid-template-rows: auto 1fr; }
-  .stage { min-height: 60vh; min-width: 0; }
+  .stage { min-height: 62vh; min-width: 0; }
   .koii { width: min(460px, 96vw); }
   .tutorial {
     display: none !important; border-right: none; border-bottom: 1px solid #e0e0e0;
-    padding: 0 14px; height: 46px; overflow: hidden;
-    flex-direction: row !important; align-items: center; gap: 12px;
+    padding: 8px 12px 10px; height: auto; overflow: hidden;
+    flex-direction: column !important; gap: 8px; align-items: stretch;
   }
   body.tutorial-open .tutorial { display: flex !important; }
-  .tut-head { display: flex; gap: 4px; align-items: center; }
-  .tut-head h2 { display: none; }
-  .path-tabs { display: flex; gap: 3px; }
-  .path-tabs .tab { padding: 3px 6px; font-size: 8px; letter-spacing: 0.05em; white-space: nowrap; border-radius: 0; }
-  .tut-progress { flex: 0 0 auto; font-size: 8px; color: #f05a24; font-weight: 700; letter-spacing: 0.12em; white-space: nowrap; }
-  .tut-hint { flex: 1 1 auto; min-width: 0; font-size: 10px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; min-height: 0; align-self: center; }
+  .tut-head { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  .tut-head h2 { font-size: 10px; letter-spacing: 0.24em; margin: 0; color: #0f0e12; }
+  .path-tabs { display: flex; gap: 4px; }
+  .path-tabs .tab { padding: 5px 10px; font-size: 9px; letter-spacing: 0.08em; white-space: nowrap; border-radius: 0; }
+  .tut-progress { font-size: 9px; letter-spacing: 0.24em; color: #f05a24; font-weight: 700; }
+  .tut-hint { background: #fff; border: 1px solid #e5e5e5; border-left: 3px solid #f05a24; padding: 8px 10px; font-size: 13px; line-height: 1.35; min-height: 0; white-space: normal; overflow: visible; }
   .tut-steps { display: none !important; }
   .tut-foot { display: none !important; }
   body.free-play .tut-progress, body.free-play .tut-hint { display: none; }
