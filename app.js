@@ -474,6 +474,14 @@ function init() {
   });
 
   render();
+
+  // tutorial toggle — hidden by default, opened on demand
+  const toggle = $('tut-toggle');
+  if (toggle) {
+    toggle.addEventListener('click', () => {
+      document.body.classList.toggle('tutorial-open');
+    });
+  }
 }
 
 function reset() {

@@ -25,31 +25,31 @@ html, body {
 
 body { min-height: 100vh; display: flex; flex-direction: column; }
 
-/* ---------- header ---------- */
-.top {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 12px 22px;
-  background: linear-gradient(180deg, #d3d4d1, #bcbdb8);
-  border-bottom: 1px solid #8f908b;
-}
-.brand h1 { font-size: 18px; margin: 0; letter-spacing: 1px; color: #26262a; }
-.brand p { margin: 2px 0 0; font-size: 11px; color: #55555a; letter-spacing: 0.5px; }
-.top-links { display: flex; gap: 16px; font-size: 12px; }
-.top-links a { color: #d14a0a; text-decoration: none; letter-spacing: 0.5px; font-weight: 700; }
-.top-links a:hover { text-decoration: underline; }
+/* ---------- header removed: page is the device ---------- */
 
 /* ---------- layout ---------- */
-.layout { flex: 1; display: grid; grid-template-columns: 320px 1fr; min-height: 0; }
+.tut-toggle {
+  position: fixed; top: 14px; right: 14px; z-index: 10;
+  width: 36px; height: 36px; border-radius: 50%;
+  background: #26262a; color: #f4f4f0; border: 1px solid #0f0f11;
+  font-size: 18px; font-weight: 800; cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+}
+.tut-toggle:hover { background: #34343a; }
+.layout { flex: 1; display: grid; grid-template-columns: 1fr; min-height: 0; }
+body.tutorial-open .layout { grid-template-columns: 320px 1fr; }
 @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
 
 /* ---------- tutorial panel ---------- */
 .tutorial {
+  display: none;
   background: linear-gradient(180deg, #d3d4d1, #bcbdb8);
   border-right: 1px solid #8f908b;
   padding: 16px;
   overflow-y: auto;
-  display: flex; flex-direction: column; gap: 12px;
+  flex-direction: column; gap: 12px;
 }
+body.tutorial-open .tutorial { display: flex; }
 @media (max-width: 980px) { .tutorial { border-right: none; border-bottom: 1px solid #8f908b; } }
 .tut-head h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 2px; color: #3a3a3e; margin: 0 0 10px; }
 .path-tabs { display: flex; gap: 6px; }
