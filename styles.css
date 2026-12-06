@@ -30,12 +30,12 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 /* ---------- layout ---------- */
 .tut-toggle {
   position: fixed; top: 14px; right: 14px; z-index: 10;
-  width: 36px; height: 36px; border-radius: 50%;
-  background: #26262a; color: #f4f4f0; border: 1px solid #0f0f11;
-  font-size: 18px; font-weight: 800; cursor: pointer;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+  width: 34px; height: 34px; border-radius: 0;
+  background: #0f0e12; color: #f5f5f5; border: none;
+  font-size: 15px; font-weight: 700; cursor: pointer;
+  font-family: "Univers Next", "Univers", "Neue Haas Grotesk", "Helvetica Neue", Arial, sans-serif;
 }
-.tut-toggle:hover { background: #34343a; }
+.tut-toggle:hover { background: #f05a24; }
 .layout { flex: 1; display: grid; grid-template-columns: 1fr; min-height: 0; }
 body.tutorial-open .layout { grid-template-columns: 320px 1fr; }
 @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
@@ -43,41 +43,43 @@ body.tutorial-open .layout { grid-template-columns: 320px 1fr; }
 /* ---------- tutorial panel ---------- */
 .tutorial {
   display: none;
-  background: linear-gradient(180deg, #d3d4d1, #bcbdb8);
-  border-right: 1px solid #8f908b;
-  padding: 16px;
+  background: #f5f5f5;
+  border-right: 1px solid #e0e0e0;
+  padding: 24px 22px 20px;
   overflow-y: auto;
-  flex-direction: column; gap: 12px;
+  flex-direction: column; gap: 14px;
+  font-family: "Univers Next", "Univers", "Neue Haas Grotesk", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 body.tutorial-open .tutorial { display: flex; }
-@media (max-width: 980px) { .tutorial { border-right: none; border-bottom: 1px solid #8f908b; } }
-.tut-head h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 2px; color: #3a3a3e; margin: 0 0 10px; }
+@media (max-width: 980px) { .tutorial { border-right: none; border-bottom: 1px solid #e0e0e0; } }
+.tut-head h2 { font-size: 13px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #0f0e12; margin: 0 0 10px; }
 .path-tabs { display: flex; gap: 6px; }
 .tab {
-  flex: 1; background: #26262a; color: #d8d8d4;
-  border: 1px solid #0f0f11; border-radius: 6px;
-  padding: 8px 4px; font-size: 11px; cursor: pointer; font-family: inherit;
+  flex: 1; background: #fff; color: #0f0e12;
+  border: 1px solid #e5e5e5; border-radius: 0;
+  padding: 9px 4px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; font-family: inherit;
 }
-.tab.active { background: var(--accent); color: #1a0d02; border-color: #b03a05; font-weight: 700; }
-.tut-progress { font-size: 11px; color: #d14a0a; letter-spacing: 1px; text-transform: uppercase; font-weight: 700; }
+.tab.active { background: #f05a24; color: #fff; border-color: #f05a24; font-weight: 700; }
+.tut-progress { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: #f05a24; font-weight: 700; }
 .tut-hint {
-  background: #26262a; border: 1px solid #0f0f11; border-left: 4px solid var(--accent);
-  border-radius: 6px; padding: 10px 12px; font-size: 13px; line-height: 1.45; color: #e8e8e4;
-  min-height: 58px;
+  background: #fff; border: 1px solid #e5e5e5; border-left: 3px solid #f05a24;
+  padding: 12px 14px; font-size: 14px; line-height: 1.45; color: #0f0e12;
+  min-height: 64px;
 }
-.tut-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
-.tut-steps li { display: flex; gap: 8px; align-items: baseline; font-size: 12px; color: #55555a; padding: 5px 7px; border-radius: 5px; }
-.tut-steps li .n { color: #8f8f88; font-size: 10px; min-width: 16px; font-weight: 700; }
-.tut-steps li.done { color: #2f5a3c; }
-.tut-steps li.done .n { color: #2f5a3c; }
-.tut-steps li.current { background: #26262a; color: #f4f4f0; }
-.tut-steps li.current .n { color: var(--accent); font-weight: 700; }
+.tut-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.tut-steps li { display: flex; gap: 8px; align-items: baseline; font-size: 12px; color: #6e6e6e; padding: 6px 8px; border-radius: 0; border-left: 2px solid transparent; }
+.tut-steps li .n { color: #b2b2b2; font-size: 10px; min-width: 18px; font-weight: 700; }
+.tut-steps li.done { color: #0f0e12; }
+.tut-steps li.done .n { color: #f05a24; }
+.tut-steps li.current { color: #0f0e12; background: #fff; border-left: 2px solid #f05a24; font-weight: 700; }
+.tut-steps li.current .n { color: #f05a24; }
 .tut-foot { margin-top: auto; display: flex; gap: 8px; }
 .ghost {
-  background: #26262a; color: #d8d8d4; border: 1px solid #0f0f11;
-  border-radius: 6px; padding: 8px 12px; cursor: pointer; font-family: inherit; font-size: 12px;
+  background: #fff; color: #0f0e12; border: 1px solid #e5e5e5;
+  border-radius: 0; padding: 9px 14px; cursor: pointer; font-family: inherit; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase;
 }
-.ghost:hover { color: #f4f4f0; border-color: #34343a; }
+.ghost:hover { background: #f0f0f0; }
 
 /* ---------- stage ---------- */
 /* ---------- stage ---------- */
