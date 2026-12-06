@@ -323,15 +323,20 @@ function init() {
   });
 
   // path tabs
+  const setPathClass = () => {
+    document.body.classList.toggle('free-play', state.path === 'free');
+  };
   document.querySelectorAll('.tab').forEach((tab) => {
     tab.addEventListener('click', () => {
       state.path = tab.dataset.path;
       state.stepIdx = 0;
       state.flags = {};
+      setPathClass();
       document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t === tab));
       render();
     });
   });
+  setPathClass();
 
   // reset
   $('reset-btn').addEventListener('click', () => {
