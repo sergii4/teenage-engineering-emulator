@@ -41,7 +41,7 @@ function up(el) { el.dispatchEvent(new win.MouseEvent('pointerup', { bubbles: tr
 function click(el) { down(el); up(el); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function pad(i) { return document.querySelector(`.pad[data-pad="${i}"]`); }
+function pad(i) { return document.querySelector(`.hotspot[data-ctl="pad-${i + 1}"]`); }
 function assert(cond, msg) { if (!cond) { console.error('FAIL:', msg); process.exitCode = 1; } else { console.log('ok:', msg); } }
 
 console.log('--- 7.1 smoke test ---');

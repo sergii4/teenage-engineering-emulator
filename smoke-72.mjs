@@ -35,7 +35,7 @@ const down = (el) => el.dispatchEvent(new win.MouseEvent('pointerdown', { bubble
 const up = (el) => el.dispatchEvent(new win.MouseEvent('pointerup', { bubbles: true, cancelable: true }));
 const click = (el) => { down(el); up(el); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const pad = (i) => document.querySelector(`.pad[data-pad="${i}"]`);
+const pad = (i) => document.querySelector(`.hotspot[data-ctl="pad-${i + 1}"]`);
 const assert = (cond, msg) => { if (!cond) { console.error('FAIL:', msg); process.exitCode = 1; } else { console.log('ok:', msg); } };
 
 console.log('--- 7.2 smoke test ---');

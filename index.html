@@ -29,80 +29,39 @@
 
     <section class="stage">
       <div class="koii" id="koii">
-        <div class="ports" aria-hidden="true">
-          <span class="port port-white">OUTPUT</span>
-          <span class="port port-orange">INPUT</span>
-          <span class="port port-dark">SYNC</span>
-          <span class="port port-dark">MIDI</span>
-          <span class="port port-usb">USB</span>
-          <span class="port port-power">POWER</span>
-        </div>
-        <div class="koii-top">
-          <div class="koii-brand">
-            <div class="brand-name">K.O. II</div>
-            <div class="brand-sub">サンプラー</div>
-            <div class="brand-tag">128 MB SAMPLER COMPOSER</div>
-          </div>
-          <div class="speaker" aria-hidden="true"></div>
-        </div>
-
-        <div class="screen" id="screen"><div class="screen-icons" aria-hidden="true"></div><div class="screen-content" id="screen-content"></div></div>
-
-        <div class="face-grid">
-          <div class="col-left">
-            <label class="knob knob-volume" data-ctl="knob-volume" title="Volume">
-              <input type="range" id="knob-vol" min="0" max="100" step="1" value="85">
-              <span class="knob-label">VOL</span>
-            </label>
-            <button class="face-btn small-btn" data-ctl="keys" id="btn-keys">KEYS</button>
-            <label class="vfader-wrap" title="FX amount">
-              <span class="vfader-label">FX</span>
-              <input type="range" class="vfader" data-ctl="fader" id="fader" min="0" max="100" step="1" value="0">
-            </label>
-          </div>
-
-          <div class="col-pads">
-            <div class="pads-grid">
-              <div class="groups">
-                <button class="grp active" data-ctl="group-a" data-group="A">A</button>
-                <button class="grp" data-ctl="group-b" data-group="B">B</button>
-                <button class="grp" data-ctl="group-c" data-group="C">C</button>
-                <button class="grp" data-ctl="group-d" data-group="D">D</button>
-              </div>
-              <div class="pads" id="pads"></div>
-            </div>
-          </div>
-
-          <div class="col-right">
-            <div class="knob-pod">
-              <label class="knob knob-orange" data-ctl="knob-x" title="X knob — note interval (TIMING)">
-                <input type="range" id="knob-x" min="0" max="4" step="1" value="2" aria-hidden="true">
-                <div class="knob-dial" data-dial="knob-x" role="slider" aria-label="X knob"><div class="knob-pointer"></div></div>
-                <span class="knob-label">X</span>
-              </label>
-              <label class="knob knob-dark" data-ctl="knob-y" title="Y knob — FX amount (FX)">
-                <input type="range" id="knob-y" min="0" max="100" step="1" value="0" aria-hidden="true">
-                <div class="knob-dial" data-dial="knob-y" role="slider" aria-label="Y knob"><div class="knob-pointer"></div></div>
-                <span class="knob-label">Y</span>
-              </label>
-            </div>
-            <div class="mode-btns">
-              <button class="face-btn mode-btn" data-ctl="main" id="btn-main">MAIN</button>
-              <button class="face-btn mode-btn" data-ctl="sound" id="btn-sound">SOUND</button>
-              <button class="face-btn mode-btn" data-ctl="timing" id="btn-timing">TIMING</button>
-              <button class="face-btn mode-btn" data-ctl="fx" id="btn-fx">FX</button>
-              <button class="face-btn mode-btn sample-btn" data-ctl="sample" id="btn-sample">SAMPLE</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="btn-row">
-          <button class="face-btn small-btn" data-ctl="shift" id="btn-shift">SHIFT</button>
-          <button class="face-btn small-btn" data-ctl="minus" id="btn-minus">−</button>
-          <button class="face-btn small-btn" data-ctl="plus" id="btn-plus">+</button>
-          <button class="face-btn record" data-ctl="record" id="btn-record">RECORD</button>
-          <button class="face-btn play" data-ctl="play" id="btn-play">PLAY</button>
-        </div>
+        <img class="face-art" src="face.svg" alt="EP–133 K.O. II" draggable="false">
+        <div class="screen-cover" id="screen"></div>
+        <div class="hotspot" data-ctl="sound" id="btn-sound" style="left:17.9%;top:47.0%;width:9.2%;height:6.6%"></div>
+        <div class="hotspot" data-ctl="main" id="btn-main" style="left:31.3%;top:47.0%;width:9.2%;height:6.6%"></div>
+        <div class="hotspot" data-ctl="timing" id="btn-timing" style="left:44.8%;top:47.0%;width:9.2%;height:6.6%"></div>
+        <button class="knob-dial-grab" data-ctl="x-knob" id="knob-x" style="left:64.7%;top:45.6%;width:14.0%;height:11.0%" aria-label="X knob"></button>
+        <button class="knob-dial-grab" data-ctl="y-knob" id="knob-y" style="left:80.1%;top:45.6%;width:14.0%;height:11.0%" aria-label="Y knob"></button>
+        <div class="hotspot" data-ctl="keys" id="btn-keys" style="left:3.6%;top:51.9%;width:9.5%;height:4.6%"></div>
+        <div class="hotspot" data-ctl="group-a" data-group="A" style="left:15.6%;top:56.4%;width:10.6%;height:8.3%"></div>
+        <div class="hotspot" data-ctl="group-b" data-group="B" style="left:15.6%;top:66.8%;width:10.6%;height:8.3%"></div>
+        <div class="hotspot" data-ctl="group-c" data-group="C" style="left:15.6%;top:77.0%;width:10.6%;height:8.3%"></div>
+        <div class="hotspot" data-ctl="group-d" data-group="D" style="left:15.6%;top:87.1%;width:10.6%;height:8.3%"></div>
+        <div class="hotspot" data-ctl="pad-7" style="left:31.0%;top:56.4%;width:10.6%;height:8.3%"></div>
+        <div class="hotspot" data-ctl="pad-8" style="left:44.6%;top:56.4%;width:10.6%;height:8.3%"></div>
+        <div class="hotspot" data-ctl="pad-9" style="left:58.3%;top:56.4%;width:10.6%;height:8.3%"></div>
+        <div class="hotspot" data-ctl="pad-4" style="left:31.0%;top:66.8%;width:10.6%;height:8.3%"></div>
+        <div class="hotspot" data-ctl="pad-5" style="left:44.6%;top:66.8%;width:10.6%;height:8.3%"></div>
+        <div class="hotspot" data-ctl="pad-6" style="left:58.3%;top:66.8%;width:10.6%;height:8.3%"></div>
+        <div class="hotspot" data-ctl="pad-1" style="left:31.0%;top:77.0%;width:10.6%;height:8.3%"></div>
+        <div class="hotspot" data-ctl="pad-2" style="left:44.6%;top:77.0%;width:10.6%;height:8.3%"></div>
+        <div class="hotspot" data-ctl="pad-3" style="left:58.3%;top:77.0%;width:10.6%;height:8.3%"></div>
+        <div class="hotspot" data-ctl="pad-10" style="left:31.0%;top:87.1%;width:10.6%;height:8.3%"></div>
+        <div class="hotspot" data-ctl="pad-11" style="left:44.6%;top:87.1%;width:10.6%;height:8.3%"></div>
+        <div class="hotspot" data-ctl="pad-12" style="left:58.3%;top:87.1%;width:10.6%;height:8.3%"></div>
+        <div class="hotspot" data-ctl="sample" id="btn-sample" style="left:72.2%;top:57.0%;width:9.2%;height:6.6%"></div>
+        <div class="hotspot" data-ctl="fx" id="btn-fx" style="left:72.2%;top:66.9%;width:9.2%;height:6.6%"></div>
+        <div class="hotspot" data-ctl="record" id="btn-record" style="left:72.2%;top:92.5%;width:9.2%;height:6.6%"></div>
+        <div class="hotspot" data-ctl="play" id="btn-play" style="left:85.7%;top:92.5%;width:9.2%;height:6.6%"></div>
+        <div class="hotspot" data-ctl="minus" id="btn-minus" style="left:72.2%;top:78.1%;width:9.2%;height:6.6%"></div>
+        <div class="hotspot" data-ctl="plus" id="btn-plus" style="left:85.7%;top:78.1%;width:9.2%;height:6.6%"></div>
+        <div class="hotspot" data-ctl="shift" id="btn-shift" style="left:4.2%;top:90.4%;width:8.3%;height:3.0%"></div>
+        <input type="range" class="fader-input" data-ctl="fader" id="fader" min="0" max="100" step="1" value="0" style="left:4.7%;top:58.5%;width:7.0%;height:30%" aria-label="FX fader">
+        <input type="range" class="fader-input" data-ctl="knob-volume" id="knob-vol" min="0" max="100" step="1" value="85" style="left:1.5%;top:45.5%;width:9.8%;height:13.0%" aria-label="Volume">
       </div>
     </section>
   </main>

@@ -16,26 +16,28 @@ let sampleRecording = null;
 
 // ---------- helpers ----------
 const $ = (id) => document.getElementById(id);
-const padsEl = $('pads');
 const screenEl = $('screen');
 const tutProgress = $('tut-progress');
 const tutHint = $('tut-hint');
 const tutSteps = $('tut-steps');
+
+const hotspot = (id) => document.querySelector(`[data-ctl="${id}"]`);
+const padHotspots = () => document.querySelectorAll('.hotspot[data-ctl^="pad-"]');
 
 function setFlag(name) { state.flags[name] = true; }
 
 // ---------- render ----------
 function renderPads() {
   const group = state.currentGroup;
-  padsEl.querySelectorAll('.pad').forEach((padEl, i) => {
+  padHotspots().forEach((el) => {
+    const i = parseInt(el.dataset.ctl.slice(4), 10) - 1;
     const p = state.groups[group][i];
-    padEl.querySelector('.name').textContent = p ? p.sample : '';
-    padEl.classList.toggle('recorded', !!p);
+    el.classList.toggle('recorded', !!p);
   });
 }
 
 function renderGroups() {
-  document.querySelectorAll('.grp').forEach((g) => {
+  document.querySelectorAll('.hotspot[data-group]').forEach((g) => {
     g.classList.toggle('active', g.dataset.group === state.currentGroup);
   });
 }
@@ -69,8 +71,7 @@ function renderScreen() {
     l1 = INTERVALS[s.intervalIdx];
     l2 = 'timing';
   }
-  const content = $('screen-content');
-  if (content) content.innerHTML = `<div class="line1">${l1}</div><div class="line2">${l2}</div>`;
+  screenEl.innerHTML = `<div class="line1">${l1}</div><div class="line2">${l2}</div>`;
   screenEl.classList.toggle('rec', s.playing && s.armed);
 }
 
@@ -121,7 +122,7 @@ function checkTutorial() {
 
 // ---------- pads ----------
 function flashPad(i) {
-  const el = padsEl.children[i];
+  const el = hotspot(`pad-${i + 1}`);
   if (!el) return;
   el.classList.add('flash');
   setTimeout(() => el.classList.remove('flash'), 160);
@@ -302,34 +303,25 @@ function bindButton(id, down, up) {
   el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-function initPads() {
-  for (let i = 0; i < 12; i++) {
-    const btn = document.createElement('button');
-    btn.className = 'pad';
-    btn.dataset.ctl = `pad-${i + 1}`;
-    btn.dataset.pad = String(i);
-    btn.innerHTML = `<span class="num">${i + 1}</span><span class="name"></span>`;
-    btn.addEventListener('pointerdown', (e) => { e.preventDefault(); onPadDown(i); });
-    btn.addEventListener('pointerup', (e) => { e.preventDefault(); if (state.mode === 'sample') samplePadUp(); });
-    btn.addEventListener('pointerleave', () => { if (state.mode === 'sample') samplePadUp(); });
-    btn.addEventListener('contextmenu', (e) => e.preventDefault());
-    padsEl.appendChild(btn);
-  }
-}
-
 function init() {
-  initPads();
+  // pads — hotzones from the artwork
+  for (let i = 0; i < 12; i++) {
+    const el = hotspot(`pad-${i + 1}`);
+    if (!el) continue;
+    el.addEventListener('pointerdown', (e) => { e.preventDefault(); onPadDown(i); });
+    el.addEventListener('pointerup', (e) => { e.preventDefault(); if (state.mode === 'sample') samplePadUp(); });
+    el.addEventListener('pointerleave', () => { if (state.mode === 'sample') samplePadUp(); });
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
 
   // groups
-  document.querySelectorAll('.grp').forEach((g) => {
+  document.querySelectorAll('.hotspot[data-group]').forEach((g) => {
     g.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       state.currentGroup = g.dataset.group;
       render();
     });
   });
-
-  // pads already wired in initPads
 
   // mode buttons
   bindButton('btn-main', () => {
@@ -398,47 +390,6 @@ function init() {
   $('fader').addEventListener('input', (e) => {
     state.fx[state.currentGroup].amt = e.target.value / 100;
     render();
-  });
-
-  // rotary knobs — pointer drag rotates within ±135°, maps to input value
-  function bindRotary(dial, input, max, step) {
-    let dragging = false;
-        let startAngle = -135 + (parseFloat(input.value) / max) * 270;
-    let anchorY = 0;
-    const apply = (angle) => {
-      const val = Math.round(((angle + 135) / 270) * max / step) * step;
-      input.value = String(val);
-      dial.querySelector('.knob-pointer').style.transform = `translate(-50%, -100%) rotate(${angle}deg)`;
-      input.dispatchEvent(new window.Event('input', { bubbles: true }));
-    };
-    dial.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      dragging = true;
-      anchorY = e.clientY;
-      try { dial.setPointerCapture(e.pointerId); } catch {}
-    });
-    dial.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      const angle = Math.max(-135, Math.min(135, Math.round(startAngle - (e.clientY - anchorY) / 1.5)));
-      apply(angle);
-    });
-    const end = (e) => {
-      if (!dragging) return;
-      dragging = false;
-      startAngle = -135 + (parseFloat(input.value) / max) * 270;
-      try { dial.releasePointerCapture(e.pointerId); } catch {}
-    };
-    dial.addEventListener('pointerup', end);
-    dial.addEventListener('pointerleave', end);
-    apply(-135 + (parseFloat(input.value) / max) * 270);
-  }
-  document.querySelectorAll('.knob-dial').forEach((dial) => {
-    const input = dial.parentElement && dial.previousElementSibling && dial.previousElementSibling.tagName === 'INPUT'
-      ? dial.previousElementSibling
-      : document.getElementById(dial.dataset.dial);
-    const max = parseFloat(input.max || '100');
-    const step = parseFloat(input.step || '1');
-    bindRotary(dial, input, max, step);
   });
 
   // volume knob — master gain
@@ -521,14 +472,16 @@ function initProjectSelect() {
   mainBtn.addEventListener('pointerdown', () => { mainHeld = true; });
   mainBtn.addEventListener('pointerup', () => { mainHeld = false; });
   mainBtn.addEventListener('pointerleave', () => { mainHeld = false; });
-  document.querySelectorAll('.pad').forEach((padEl, i) => {
+  for (let i = 5; i < 12; i++) {
+    const padEl = hotspot(`pad-${i + 1}`);
+    if (!padEl) continue;
     padEl.addEventListener('pointerdown', () => {
-      if (mainHeld && i >= 5) {
+      if (mainHeld) {
         state.project = 6 + (i - 5);
         render();
       }
     });
-  });
+  }
 }
 
 init();
