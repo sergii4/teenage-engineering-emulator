@@ -8,8 +8,9 @@
     "lint": "npx eslint .",
     "validate": "node validate.mjs",
     "e2e": "node e2e-71.mjs",
-    "verify": "npm run validate && npm test && npm run e2e && npm run e2e:72",
-    "e2e:72": "node e2e-72.mjs"
+    "verify": "npm run validate && npm test && npm run e2e && npm run e2e:72 && npm run e2e:gesture",
+    "e2e:72": "node e2e-72.mjs",
+    "e2e:gesture": "node e2e-gesture.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
