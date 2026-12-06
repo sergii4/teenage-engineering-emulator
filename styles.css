@@ -116,6 +116,8 @@ body.tutorial-open .hotspot.hl, body.tutorial-open .knob-dial-grab.hl, body.tuto
 .hotspot.rec-on { background: rgba(255, 90, 40, 0.4); }
 .hotspot.play-on { background: rgba(120, 255, 140, 0.3); }
 .knob-dial-grab { position: absolute; background: transparent; border: 0; cursor: pointer; z-index: 3; border-radius: 50%; }
+.knob-input { position: absolute; z-index: 4; opacity: 0; cursor: ns-resize; writing-mode: vertical-lr; direction: rtl; }
+.knob-input.hl { outline: 2px dashed rgba(255, 140, 60, 0.55); outline-offset: 3px; opacity: 0.25; }
 
 .fader-input {
   position: absolute; z-index: 3; opacity: 0; cursor: ns-resize;
