@@ -208,10 +208,18 @@ function togglePlay() {
 function bindButton(id, down, up) {
   const el = $(id);
   if (!el) return;
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); audio.ensure(); down(e); });
+  let pressed = false;
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); audio.ensure(); pressed = true; down(e); });
   if (up) {
-    el.addEventListener('pointerup', (e) => { e.preventDefault(); up(e); });
-    el.addEventListener('pointerleave', () => up && up());
+    const release = (e) => {
+      if (!pressed) return;
+      pressed = false;
+      e.preventDefault();
+      up(e);
+    };
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointerleave', release);
+    el.addEventListener('pointercancel', release);
   }
   el.addEventListener('contextmenu', (e) => e.preventDefault());
 }

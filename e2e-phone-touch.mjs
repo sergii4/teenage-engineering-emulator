@@ -1,0 +1,87 @@
+// Use artwork coordinates, not hotspot coordinates or synthetic pointer events.
+import assert from 'node:assert/strict';
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+
+const url = process.argv[2] || 'https://teenage-engineering-emulator.vercel.app/';
+const shots = '/tmp/ep133-touch';
+mkdirSync(shots, { recursive: true });
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+try {
+  for (const [width, height] of [[320, 480], [320, 568], [375, 667], [390, 844], [428, 926]]) {
+    const page = await browser.newPage({ viewport: { width, height }, isMobile: true, hasTouch: true });
+    await page.goto(url);
+    await page.locator('#tut-toggle').tap();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const centers = {
+      main: [160, 306], sound: [100, 306], record: [340, 547], play: [400, 547], shift: [40, 556],
+      a: [100, 367], b: [100, 427], c: [100, 487], plus: [400, 487],
+      p1: [160, 487], p2: [220, 487], p3: [280, 487], p6: [280, 427], p9: [280, 367],
+    };
+    const point = async key => {
+      const box = await page.locator('.face-art').boundingBox();
+      const [x, y] = centers[key];
+      return { x: box.x + x / 442 * box.width, y: box.y + y / 608 * box.height };
+    };
+    const tap = async key => {
+      const p = await point(key);
+      await page.touchscreen.tap(p.x, p.y);
+    };
+    const state = () => page.evaluate(async () => {
+      const { state } = await import('./app.js');
+      return JSON.parse(JSON.stringify(state));
+    });
+    const shot = name => page.screenshot({ path: `${shots}/${width}-${name}.png` });
+    await shot('step1');
+    await tap('main');
+    await tap('p6');
+    assert.equal((await state()).stepIdx, 1, 'Step 1: MAIN then artwork pad 6 must advance');
+    console.log(`${width}x${height}: step 1 tap PASS`);
+    await page.reload();
+    await page.locator('#tut-toggle').tap();
+    const session = await page.context().newCDPSession(page);
+    const mainHold = { ...await point('main'), id: 1 };
+    const padHold = { ...await point('p9'), id: 2 };
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [mainHold] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [mainHold, padHold] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    assert.equal((await state()).stepIdx, 1, 'Step 1: hold MAIN and artwork pad 9 must advance');
+    console.log(`${width}x${height}: step 1 hold PASS`);
+    await tap('sound'); await tap('a'); await tap('p1'); await tap('plus');
+    await tap('p2'); await tap('plus'); await tap('p3'); await tap('plus');
+    await tap('b'); await tap('p1'); await tap('plus');
+    await tap('c'); await tap('p1'); await tap('plus');
+    await tap('main');
+    assert.equal((await state()).stepIdx, 4, 'Must reach step 5');
+    await shot('step5');
+    await tap('a'); await tap('record');
+    assert.equal((await state()).armed, true, 'Artwork RECORD must arm recording');
+    await tap('play');
+    assert.equal((await state()).playing, true, 'Artwork PLAY must start playback');
+    await page.waitForTimeout(2100);
+    await tap('p1'); await tap('p2'); await tap('play');
+    assert.ok((await state()).scene.length >= 2, 'Drum taps must record notes');
+    const shift = { ...await point('shift'), id: 1 };
+    const main = { ...await point('main'), id: 2 };
+    await page.evaluate(() => {
+      window.touchTrace = [];
+      for (const type of ['pointerdown', 'pointerup', 'pointerleave', 'pointercancel']) {
+        document.querySelector('.koii').addEventListener(type, event => {
+          window.touchTrace.push([type, event.target.dataset.ctl]);
+        }, true);
+      }
+    });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [shift] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [shift, main] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    if ((await state()).stepIdx !== 5) console.log(await page.evaluate(() => window.touchTrace));
+    assert.equal((await state()).stepIdx, 5, 'Step 5: SHIFT + MAIN must commit and advance');
+    assert.deepEqual(errors, [], 'No browser errors');
+    console.log(`${width}x${height}: step 5 touch PASS`);
+    await shot('step6');
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}
