@@ -1,5 +1,6 @@
 // 7.2 end-to-end — live site, sequencing path, all 8 steps.
 import { chromium } from 'playwright-core';
+import { STEPS_72 as STEPS } from './steps.js';
 import { mkdirSync } from 'node:fs';
 const URL_ = process.argv.slice(2).find(a => a.startsWith('http')) || 'https://teenage-engineering-emulator.vercel.app/';
 const shotDir = '/tmp/e2e-72';
@@ -7,10 +8,23 @@ mkdirSync(shotDir, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', headless: process.argv.includes('--headed') ? false : true, args: ['--no-sandbox'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
 await page.goto(URL_, { waitUntil: 'networkidle' });
-const read = async () => ({
-  progress: await page.evaluate(() => document.querySelector('.tut-progress')?.textContent),
-  hint: await page.evaluate(() => document.querySelector('.tut-hint')?.textContent),
-});
+// read also asserts the highlight set matches the current step's controls
+const read = async () => {
+  const r = await page.evaluate(() => ({
+    progress: document.querySelector('.tut-progress')?.textContent,
+    hint: document.querySelector('.tut-hint')?.textContent,
+    hl: [...document.querySelectorAll('.hl')].map(e => e.dataset.ctl).sort(),
+  }));
+  const m = /^Step (\d+) of 8$/.exec(r.progress || '');
+  if (m) {
+    const want = [...STEPS[+m[1] - 1].controls].sort();
+    if (JSON.stringify(want) !== JSON.stringify(r.hl)) {
+      console.error(`FAIL highlight mismatch at ${r.progress}: hl=[${r.hl}] want=[${want}]`);
+      process.exit(1);
+    }
+  }
+  return r;
+};
 const shot = (name) => page.screenshot({ path: `${shotDir}/${name}.png` });
 const pad = (n) => page.locator(`.hotspot[data-ctl="pad-${n}"]`);
 const group = (g) => page.locator(`[data-group="${g}"]`);
