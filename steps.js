@@ -91,7 +91,7 @@ export const STEPS_72 = [
   { id: 'drums', title: 'Add some drums', controls: ['record', 'pad-1', 'pad-2', 'pad-3', 'pad-4'],
     hint: 'Step 7 — place a four-on-the-floor kick: tap + until the screen reads 1.1.1 or 1.2.1 or 1.3.1 or 1.4.1, then hold RECORD and tap the kick pad. Then tap + until 1.2.1 and 1.4.1, and hold RECORD and tap the snare.',
     check: (s) => [...s.scenes, s.scene].flat().length >= 5 },
-  { id: 'interval', title: 'Change the note interval', controls: ['timing', 'knob-x'],
+  { id: 'interval', title: 'Change the note interval', controls: ['timing', 'x-knob'],
     hint: 'Step 8 — tap TIMING. The X knob moves the interval: 1/8, 1/8T, 1/16, 1/16T and 1/32. Turn it up by full step to select the finest grid — the tutorial wants you to select 1/16 or finer.',
     check: (s) => !!s.flags.intervalChanged },
 ];
