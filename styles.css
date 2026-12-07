@@ -141,7 +141,8 @@ body.tutorial-open .hotspot.hl, body.tutorial-open .knob-dial-grab.hl, body.tuto
   body.tutorial-open .layout { grid-template-rows: 160px minmax(0, 1fr); }
   body.tutorial-open .tutorial { height: 160px; min-height: 0; }
   .tut-head, .tut-progress { flex-shrink: 0; }
-  .tut-hint { flex: 1; min-height: 0; max-height: none; overflow-y: auto; }
+  .tut-head h2 { display: none; }
+  .tut-hint { flex: 1; min-height: 0; max-height: none; overflow: hidden; font-size: 13px; line-height: 1.35; padding: 8px 10px; }
   .stage { padding: 12px; }
   .koii { width: min(560px, 100%, calc((100svh - 24px) * 442 / 608)); }
   body.tutorial-open .koii { width: min(560px, 100%, calc((100svh - 184px) * 442 / 608)); }

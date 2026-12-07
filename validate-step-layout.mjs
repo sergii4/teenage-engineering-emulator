@@ -25,7 +25,7 @@ try {
           results.push({ path, step: stepIdx + 1, x: device.x, y: device.y, w: device.width, h: device.height,
             bottom: device.bottom, right: device.right, playX: play.x, playY: play.y,
             scrollH: document.scrollingElement.scrollHeight, scrollW: document.scrollingElement.scrollWidth,
-            hintVisible: hint.clientHeight > 0, hintReadable: hint.scrollHeight <= hint.clientHeight || window.getComputedStyle(hint).overflowY === 'auto' });
+            hintVisible: hint.clientHeight > 0, hintReadable: hint.scrollHeight <= hint.clientHeight + 1 && hint.scrollWidth <= hint.clientWidth + 1 });
         }
       }
       return results;

@@ -14,6 +14,7 @@ export const state = createState();
 let playTimer = null;
 let countTimer = null;
 let sampleRecording = null;
+let recordUsed = false;
 
 // ---------- helpers ----------
 const $ = (id) => document.getElementById(id);
@@ -52,6 +53,7 @@ function onPadDown(i) {
   audio.ensure();
   const s = state;
   if (s.recordHeld && s.mode === 'main') {
+    recordUsed = true;
     const pad = s.groups[s.currentGroup][i];
     if (pad) {
       const note = { step: s.currentStep, group: s.currentGroup, pad: i, sample: pad.sample, cat: pad.cat };
@@ -270,10 +272,11 @@ function init() {
   let recStart = 0;
   bindButton('btn-record', () => {
     recStart = Date.now();
+    recordUsed = false;
     state.recordHeld = true;
   }, () => {
     state.recordHeld = false;
-    if (Date.now() - recStart < 250) {
+    if (!recordUsed && Date.now() - recStart < 250) {
       state.armed = !state.armed;
       $('btn-record').classList.toggle('rec-on', state.armed);
       render();
@@ -299,7 +302,16 @@ function init() {
     if (state.mode === 'timing') { changeInterval(state, -1); render(); return; }
   });
   bindButton('btn-plus', () => {
-    if (state.recordHeld) { increasePattern(state); render(); return; }
+    if (state.recordHeld || (state.armed && !state.playing && state.mode === 'main')) {
+      recordUsed = true;
+      increasePattern(state);
+      if (!state.recordHeld) {
+        state.armed = false;
+        $('btn-record').classList.remove('rec-on');
+      }
+      render();
+      return;
+    }
     if (state.shift && state.mode === 'main') { navigateStep(state, 4); render(); return; }
     if (state.mode === 'main') { navigateStep(state, 1); render(); return; }
     if (state.mode === 'fx') { cycleFx(state, 1); render(); return; }
