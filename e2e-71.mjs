@@ -1,6 +1,6 @@
 // 7.1 end-to-end — live site, all 16 steps, one screenshot per step.
 import { chromium } from 'playwright-core';
-import { STEPS_71 as STEPS } from './steps.js';
+import { STEPS_71 as STEPS, recordBeatCue } from './steps.js';
 const URL_ = process.argv[2] || 'https://teenage-engineering-emulator.vercel.app/';
 const shotDir = '/tmp/e2e-71';
 import { mkdirSync } from 'node:fs';
@@ -19,7 +19,15 @@ const read = async () => {
   }));
   const m = /^Step (\d+) of 16$/.exec(r.progress || '');
   if (m) {
-    const want = [...STEPS[+m[1] - 1].controls].sort();
+    const step = STEPS[+m[1] - 1];
+    const cue = step.id === 'record-beat'
+      ? recordBeatCue(await page.evaluate(async () => {
+        const { state } = await import('./app.js');
+        return JSON.parse(JSON.stringify(state));
+      }))
+      : step;
+    const want = [...cue.controls].sort();
+    if (r.hint !== cue.hint) throw new Error(`Hint mismatch at ${r.progress}`);
     if (JSON.stringify(want) !== JSON.stringify(r.hl)) {
       console.error(`FAIL highlight mismatch at ${r.progress}: hl=[${r.hl}] want=[${want}]`);
       process.exit(1);

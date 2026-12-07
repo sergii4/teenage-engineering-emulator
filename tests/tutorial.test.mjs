@@ -185,6 +185,70 @@ test('7.1 — make a beat from scratch — every step advances in order', async 
   assert.equal(state.stepIdx, 16, 'tutorial complete');
 });
 
+test('step 5 guides each action and saves with separate SHIFT and MAIN presses', async () => {
+  const dom = setup();
+  const { state } = await importApp();
+  const { click, pad } = clickSetup(dom);
+  state.stepIdx = 4;
+  state.groups.A[0] = { cat: 'drums', sample: 'kick' };
+  click(document.querySelector('[data-group="A"]'));
+  const cue = (hint, controls) => {
+    assert.equal(document.getElementById('tut-hint').textContent, hint);
+    assert.deepEqual([...document.querySelectorAll('.hl')].map(el => el.dataset.ctl).sort(), [...controls].sort());
+  };
+  cue('Press RECORD.', ['record']);
+  click(document.getElementById('btn-record'));
+  cue('Press PLAY.', ['play']);
+  click(document.getElementById('btn-play'));
+  cue('Wait for four clicks.', []);
+  click(pad(0));
+  assert.equal(state.scene.length, 0, 'Count-in taps must not record');
+  await sleep(1700);
+  cue('Play drum pads. Press PLAY when done.', ['pad-1', 'play']);
+  click(pad(0));
+  assert.equal(state.scene.length, 1);
+  click(document.getElementById('btn-play'));
+  cue('Press SHIFT to prepare to save.', ['shift']);
+  click(document.getElementById('btn-main'));
+  assert.equal(state.scenes.length, 0, 'MAIN without SHIFT must not save');
+  click(document.getElementById('btn-shift'));
+  cue('Press MAIN to save. Press SHIFT to cancel.', ['main', 'shift']);
+  assert.equal(state.shift, false, 'SHIFT is no longer held');
+  assert.equal(state.scenes.length, 0, 'Selecting SHIFT must not save');
+  click(document.getElementById('btn-shift'));
+  cue('Press SHIFT to prepare to save.', ['shift']);
+  click(document.getElementById('btn-shift'));
+  click(document.getElementById('btn-main'));
+  assert.equal(state.scenes.length, 1);
+  assert.equal(state.shiftLatched, false);
+  assert.equal(state.stepIdx, 5);
+});
+
+test('step 5 save selection clears on reset and path change', async () => {
+  const dom = setup();
+  const { state } = await importApp();
+  const { click } = clickSetup(dom);
+  for (const target of ['#reset-btn', '[data-path="free"]']) {
+    state.path = '7.1';
+    state.stepIdx = 4;
+    state.scene = [{ group: 'A', pad: 0 }];
+    click(document.getElementById('btn-shift'));
+    assert.equal(state.shiftLatched, true);
+    document.querySelector(target).click();
+    assert.equal(state.shiftLatched, false);
+    assert.equal(state.shift, false);
+  }
+  state.path = '7.1';
+  state.stepIdx = 4;
+  state.scene = [{ group: 'A', pad: 0 }];
+  click(document.getElementById('btn-shift'));
+  assert.equal(state.shiftLatched, true);
+  click(document.getElementById('btn-sound'));
+  assert.equal(state.shiftLatched, false, 'Changing mode must cancel a pending save');
+  click(document.getElementById('btn-main'));
+  assert.equal(state.scenes.length, 0, 'Returning from SOUND must not save');
+});
+
 test('7.2 — sequencing a beat from scratch — step navigation works', async () => {
   const dom = setup();
   const { state } = await importApp();

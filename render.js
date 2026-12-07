@@ -1,6 +1,6 @@
 // DOM rendering — reads state, writes DOM. Nothing else writes DOM.
 import { INTERVALS } from './logic.js';
-import { STEPS_71, STEPS_72 } from './steps.js';
+import { STEPS_71, STEPS_72, recordBeatCue } from './steps.js';
 
 export const TUTORIALS = {
   '7.1': STEPS_71,
@@ -81,17 +81,18 @@ export function renderScreen(state) { renderScreenLines(state); }
 export function renderSteps(state) {
   const steps = state.path === 'free' ? [] : TUTORIALS[state.path];
   const current = steps[state.stepIdx] || null;
+  const cue = current?.id === 'record-beat' ? recordBeatCue(state) : current;
   tutProgress().textContent = steps.length
     ? (current ? `Step ${state.stepIdx + 1} of ${steps.length}` : 'Complete')
     : 'Free play';
   tutHint().textContent = state.path === 'free'
     ? 'Free play — experiment with the controls. No validation.'
-    : (current ? current.hint : 'Beat complete — try free play or reset.');
+    : (cue ? cue.hint : 'Beat complete — try free play or reset.');
   tutSteps().innerHTML = steps.map((s, i) => {
     const cls = i < state.stepIdx ? 'done' : (i === state.stepIdx ? 'current' : '');
     return `<li class="${cls}"><span class="n">${i + 1}</span><span>${s.title}</span></li>`;
   }).join('');
-  applyHighlight(current ? current.controls : null);
+  applyHighlight(cue ? cue.controls : null);
 }
 
 export function render(state) {

@@ -33,6 +33,11 @@ try {
       return JSON.parse(JSON.stringify(state));
     });
     const shot = name => page.screenshot({ path: `${shots}/${width}x${height}-${name}.png` });
+    const cue = async (hint, controls) => {
+      assert.equal(await page.locator('.tut-hint').textContent(), hint);
+      const highlighted = await page.locator('.hl').evaluateAll(elements => elements.map(el => el.dataset.ctl).sort());
+      assert.deepEqual(highlighted, [...controls].sort());
+    };
     const keysPoint = await point('keys');
     const keysTarget = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-ctl]')?.dataset.ctl, keysPoint);
     assert.equal(keysTarget, 'keys', 'Artwork KEYS must receive touches');
@@ -78,28 +83,43 @@ try {
     await tap('main');
     assert.equal((await state()).stepIdx, 4, 'Must reach step 5');
     await shot('step5');
-    await tap('a'); await tap('record');
+    await cue('Press A to select the drum group.', ['group-a']);
+    await tap('a');
+    await cue('Press RECORD.', ['record']);
+    await tap('record');
+    await cue('Press PLAY.', ['play']);
     assert.equal((await state()).armed, true, 'Artwork RECORD must arm recording');
     await tap('play');
     assert.equal((await state()).playing, true, 'Artwork PLAY must start playback');
+    await cue('Wait for four clicks.', []);
+    await tap('p1');
+    assert.equal((await state()).scene.length, 0, 'Count-in must not record pad taps');
+    await tap('play');
+    await cue('Press RECORD.', ['record']);
+    await tap('record'); await tap('play');
+    await cue('Wait for four clicks.', []);
     await page.waitForTimeout(2100);
+    await cue('Play drum pads. Press PLAY when done.', ['pad-1', 'pad-2', 'pad-3', 'play']);
+    await shot('step5-recording');
     await tap('p1'); await tap('p2'); await tap('play');
     assert.ok((await state()).scene.length >= 2, 'Drum taps must record notes');
-    const shift = { ...await point('shift'), id: 1 };
-    const main = { ...await point('main'), id: 2 };
-    await page.evaluate(() => {
-      window.touchTrace = [];
-      for (const type of ['pointerdown', 'pointerup', 'pointerleave', 'pointercancel']) {
-        document.querySelector('.koii').addEventListener(type, event => {
-          window.touchTrace.push([type, event.target.dataset.ctl]);
-        }, true);
-      }
-    });
-    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [shift] });
-    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [shift, main] });
-    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    if ((await state()).stepIdx !== 5) console.log(await page.evaluate(() => window.touchTrace));
-    assert.equal((await state()).stepIdx, 5, 'Step 5: SHIFT + MAIN must commit and advance');
+    await cue('Press SHIFT to prepare to save.', ['shift']);
+    await tap('main');
+    assert.equal((await state()).scenes.length, 0, 'MAIN alone must not save');
+    await tap('shift');
+    await cue('Press MAIN to save. Press SHIFT to cancel.', ['main', 'shift']);
+    assert.equal((await state()).shift, false, 'No finger must remain held');
+    assert.equal((await state()).scenes.length, 0, 'Selecting SHIFT must not save');
+    await tap('shift');
+    await cue('Press SHIFT to prepare to save.', ['shift']);
+    await tap('shift');
+    await page.clock.install();
+    await page.clock.fastForward(60_000);
+    await cue('Press MAIN to save. Press SHIFT to cancel.', ['main', 'shift']);
+    await shot('step5-save');
+    await tap('main');
+    assert.equal((await state()).shiftLatched, false, 'Saving must clear SHIFT selection');
+    assert.equal((await state()).stepIdx, 5, 'Step 5: separate SHIFT and MAIN taps must save and advance');
     assert.deepEqual(errors, [], 'No browser errors');
     console.log(`${width}x${height}: step 5 touch PASS`);
     await shot('step6');

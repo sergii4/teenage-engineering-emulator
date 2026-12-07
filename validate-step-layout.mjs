@@ -18,14 +18,25 @@ try {
       const results = [];
       for (const [path, steps] of Object.entries(TUTORIALS)) {
         for (let stepIdx = 0; stepIdx < steps.length; stepIdx++) {
-          renderSteps({ ...createState(), path, stepIdx });
-          const device = document.querySelector('.koii').getBoundingClientRect();
-          const play = document.querySelector('[data-ctl="play"]').getBoundingClientRect();
-          const hint = document.querySelector('.tut-hint');
-          results.push({ path, step: stepIdx + 1, x: device.x, y: device.y, w: device.width, h: device.height,
-            bottom: device.bottom, right: device.right, playX: play.x, playY: play.y,
-            scrollH: document.scrollingElement.scrollHeight, scrollW: document.scrollingElement.scrollWidth,
-            hintVisible: hint.clientHeight > 0, hintReadable: hint.scrollHeight <= hint.clientHeight + 1 && hint.scrollWidth <= hint.clientWidth + 1 });
+          const variants = steps[stepIdx].id === 'record-beat' ? [
+            { mode: 'sound' }, { currentGroup: 'C' }, {}, { armed: true },
+            { playing: true, armed: true, countingIn: true },
+            { playing: true, armed: true }, { playing: true },
+            { scene: [{ group: 'A', pad: 0 }] },
+            { scene: [{ group: 'A', pad: 0 }], shiftLatched: true },
+          ] : [{}];
+          for (const changes of variants) {
+            const state = { ...createState(), path, stepIdx, ...changes };
+            state.groups.A[0] = { cat: 'drums', sample: 'kick' };
+            renderSteps(state);
+            const device = document.querySelector('.koii').getBoundingClientRect();
+            const play = document.querySelector('[data-ctl="play"]').getBoundingClientRect();
+            const hint = document.querySelector('.tut-hint');
+            results.push({ path, step: stepIdx + 1, x: device.x, y: device.y, w: device.width, h: device.height,
+              bottom: device.bottom, right: device.right, playX: play.x, playY: play.y,
+              scrollH: document.scrollingElement.scrollHeight, scrollW: document.scrollingElement.scrollWidth,
+              hintVisible: hint.clientHeight > 0, hintReadable: hint.scrollHeight <= hint.clientHeight + 1 && hint.scrollWidth <= hint.clientWidth + 1 });
+          }
         }
       }
       return results;
@@ -46,7 +57,7 @@ try {
       renderSteps({ ...createState(), stepIdx: 4 });
     });
     await page.screenshot({ path: `${shots}/${width}x${height}-step5.png` });
-    console.log(`${width}x${height}: all 24 hints PASS; device and PLAY stay fixed`);
+    console.log(`${width}x${height}: all tutorial hints and step-5 cue states PASS; device and PLAY stay fixed`);
     await page.close();
   }
 } finally {

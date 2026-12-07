@@ -4,6 +4,24 @@ import { countSamples } from './logic.js';
 // all twelve pad ids, for steps that accept any pad
 const PADS = Array.from({ length: 12 }, (_, i) => `pad-${i + 1}`);
 
+export function recordBeatCue(state) {
+  if (state.mode !== 'main') return { hint: 'Press MAIN to return to the pattern.', controls: ['main'] };
+  if (state.currentGroup !== 'A') return { hint: 'Press A to select the drum group.', controls: ['group-a'] };
+  if (state.countingIn) return { hint: 'Wait for four clicks.', controls: [] };
+  if (state.playing) {
+    if (!state.armed) return { hint: 'Press PLAY to stop playback.', controls: ['play'] };
+    const pads = state.groups.A.flatMap((pad, i) => pad ? [`pad-${i + 1}`] : []);
+    return { hint: 'Play drum pads. Press PLAY when done.', controls: [...pads, 'play'] };
+  }
+  if (state.armed) return { hint: 'Press PLAY.', controls: ['play'] };
+  if (state.scene.length) {
+    return state.shiftLatched
+      ? { hint: 'Press MAIN to save. Press SHIFT to cancel.', controls: ['main', 'shift'] }
+      : { hint: 'Press SHIFT to prepare to save.', controls: ['shift'] };
+  }
+  return { hint: 'Press RECORD.', controls: ['record'] };
+}
+
 export const STEPS_71 = [
   { id: 'new-project', title: 'New project', controls: ['main', 'pad-6', 'pad-7', 'pad-8', 'pad-9'],
     hint: 'Press MAIN, then pad 6–9 within 3 seconds.',

@@ -81,7 +81,7 @@ function onPadDown(i) {
         s.scene.push(note);
       }
       if (pad.cat === 'sample') setFlag('playedSample');
-      if (s.playing && s.armed && !punch) {
+      if (s.playing && s.armed && !s.countingIn && !punch) {
         const note = { step: s.currentStep, group: s.currentGroup, pad: i, sample: pad.sample, cat: pad.cat, midi };
         s.scene.push(note);
       }
@@ -112,7 +112,7 @@ function onPadDown(i) {
       audition(pad, i);
     }
     if (pad.cat === 'sample') setFlag('playedSample');
-    if (s.playing && s.armed) {
+    if (s.playing && s.armed && !s.countingIn) {
       const note = { step: s.currentStep, group: s.currentGroup, pad: i, sample: pad.sample, cat: pad.cat };
       s.scene.push(note);
     }
@@ -173,7 +173,9 @@ function startLoop() {
 }
 
 function startPlayback() {
+  state.shiftLatched = false;
   state.playing = true;
+  state.countingIn = state.armed;
   if (state.armed) {
     const beatMs = (60 / BPM) * 1000;
     let beat = 0;
@@ -182,6 +184,7 @@ function startPlayback() {
       audio.countIn();
       beat++;
       if (beat < 4) { countTimer = setTimeout(tick, beatMs); return; }
+      state.countingIn = false;
       startLoop();
     };
     tick();
@@ -193,6 +196,7 @@ function startPlayback() {
 
 function stopPlayback() {
   state.playing = false;
+  state.countingIn = false;
   state.armed = false;
   clearTimeout(playTimer);
   clearTimeout(countTimer);
@@ -211,7 +215,13 @@ function bindButton(id, down, up) {
   const el = $(id);
   if (!el) return;
   let pressed = false;
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); audio.ensure(); pressed = true; down(e); });
+  el.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    audio.ensure();
+    if (id !== 'btn-main' && id !== 'btn-shift') state.shiftLatched = false;
+    pressed = true;
+    down(e);
+  });
   if (up) {
     const release = (e) => {
       if (!pressed) return;
@@ -241,6 +251,7 @@ function init() {
   document.querySelectorAll('.hotspot[data-group]').forEach((g) => {
     g.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      state.shiftLatched = false;
       state.currentGroup = g.dataset.group;
       render();
     });
@@ -248,7 +259,14 @@ function init() {
 
   // mode buttons
   bindButton('btn-main', () => {
-    if (state.shift) { if (commitScene(state)) render(); return; }
+    if (state.shift || state.shiftLatched) {
+      if (state.path === '7.1' && state.stepIdx === 4 && state.playing) return;
+      if (commitScene(state)) {
+        state.shiftLatched = false;
+        render();
+      }
+      return;
+    }
     state.mode = 'main';
     render();
   });
@@ -287,7 +305,13 @@ function init() {
   bindButton('btn-play', () => { togglePlay(); });
 
   // shift
-  bindButton('btn-shift', () => { state.shift = true; }, () => { state.shift = false; });
+  bindButton('btn-shift', () => {
+    state.shift = true;
+    if (state.path === '7.1' && state.stepIdx === 4 && !state.playing && state.scene.length) {
+      state.shiftLatched = !state.shiftLatched;
+    }
+    render();
+  }, () => { state.shift = false; render(); });
 
   // minus / plus
   bindButton('btn-minus', () => {
@@ -348,6 +372,8 @@ function init() {
   };
   document.querySelectorAll('.tab').forEach((tab) => {
     tab.addEventListener('click', () => {
+      state.shiftLatched = false;
+      state.shift = false;
       state.path = tab.dataset.path;
       state.stepIdx = 0;
       state.flags = {};
@@ -384,6 +410,8 @@ function reset() {
   state.patternSteps = 16;
   state.currentStep = 0;
   state.playing = false;
+  state.countingIn = false;
+  state.shiftLatched = false;
   state.armed = false;
   state.scene = [];
   state.scenes = [];
