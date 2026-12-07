@@ -1,6 +1,9 @@
 // 7.1 — "make a beat from scratch" (official guide order)
 import { countSamples } from './logic.js';
 
+// all twelve pad ids, for steps that accept any pad
+const PADS = Array.from({ length: 12 }, (_, i) => `pad-${i + 1}`);
+
 export const STEPS_71 = [
   { id: 'new-project', title: 'New project', controls: ['main', 'pad-6', 'pad-7', 'pad-8', 'pad-9'],
     hint: 'Press MAIN and then a pad (6–9) to select an empty project.',
@@ -46,7 +49,7 @@ export const STEPS_71 = [
     hint: 'Step 11 — tap D (the sample bank) — keep it empty for now. Tap the orange SAMPLE key; pads blink to show the sample engine is ready.',
     official: 'Press group D then hit (SAMPLE) to enter sample mode!',
     check: (s) => s.mode === 'sample' && s.currentGroup === 'D' },
-  { id: 'record-sample', title: 'Record a sample', controls: ['pad-1', 'pad-2', 'pad-3', 'pad-4', 'pad-5', 'pad-6', 'pad-7', 'pad-8', 'pad-9', 'pad-10', 'pad-11', 'pad-12'],
+  { id: 'record-sample', title: 'Record a sample', controls: [...PADS],
     hint: 'Step 12 — pick any pad; press it and keep it held while you do not tap anything else — the device records whatever is going in (the mic or a tone will be generated for you). Release the pad to stop; the screen stops flashing the pad; tap the same pad to hear it.',
     official: 'The pads will flash to let you know that they can be sampled to. Press one and sing, shout or rock out into the mic or line in! As soon as you let go it will stop sampling.',
     check: (s) => s.groups.D.some((p) => p && p.cat === 'sample') },
