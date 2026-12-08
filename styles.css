@@ -31,13 +31,14 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 .tut-toggle {
   position: fixed; top: 14px; right: 14px; z-index: 10;
   width: 44px; height: 44px; border-radius: 0;
-  background: #0f0e12; color: #f5f5f5; border: none;
-  font-size: 15px; font-weight: 700; cursor: pointer;
+  background: #f05a24; color: #0f0e12; border: none;
+  font-size: 12px; font-weight: 700; cursor: pointer; padding: 0;
   font-family: "Univers Next", "Univers", "Neue Haas Grotesk", "Helvetica Neue", Arial, sans-serif;
 }
-.tut-toggle:hover { background: #f05a24; }
+.tut-toggle[aria-expanded="true"] { background: transparent; color: #f5f5f5; font-size: 15px; }
 .tut-head { display: grid; grid-template-columns: minmax(0, 1fr) 44px; column-gap: 8px; row-gap: 5px; align-items: center; }
 .tut-head > .tut-toggle { position: static; grid-column: 2; grid-row: 1 / 4; align-self: start; justify-self: end; }
+.tutorial { display: none; flex-direction: column; min-width: 0; }
 .layout { flex: 1; display: grid; grid-template-columns: 1fr; min-height: 0; }
 body.tutorial-open .layout { grid-template-columns: 320px 1fr; }
 @media (max-width: 980px) {

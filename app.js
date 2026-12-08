@@ -281,6 +281,17 @@ function togglePlay() {
 }
 
 // ---------- events ----------
+function setTutorialOpen(open, focus = false) {
+  const toggle = $('tut-toggle');
+  document.body.classList.toggle('tutorial-open', open);
+  if (open) document.querySelector('.tut-head').append(toggle);
+  else document.body.prepend(toggle);
+  toggle.textContent = open ? '×' : 'Learn';
+  toggle.setAttribute('aria-expanded', String(open));
+  toggle.setAttribute('aria-label', open ? 'Close tutorial' : 'Learn');
+  if (focus) toggle.focus({ preventScroll: true });
+}
+
 function bindButton(id, down, up) {
   const el = $(id);
   if (!el) return;
@@ -528,6 +539,7 @@ function init() {
       state.flags = {};
       setPathClass();
       document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t === tab));
+      setTutorialOpen(state.path !== 'free', state.path === 'free');
       render();
     });
   });
@@ -544,17 +556,11 @@ function init() {
   });
   render();
 
-  // tutorial toggle — hidden by default, opened on demand
+  // Learn opens the guide only when the user requests it.
   const toggle = $('tut-toggle');
   if (toggle) {
     toggle.addEventListener('click', () => {
-      const open = document.body.classList.toggle('tutorial-open');
-      if (open) document.querySelector('.tut-head').append(toggle);
-      else document.body.prepend(toggle);
-      toggle.textContent = open ? '×' : '?';
-      toggle.setAttribute('aria-expanded', String(open));
-      toggle.setAttribute('aria-label', open ? 'Close tutorial' : 'Open tutorial');
-      toggle.focus({ preventScroll: true });
+      setTutorialOpen(!document.body.classList.contains('tutorial-open'), true);
       render();
     });
   }

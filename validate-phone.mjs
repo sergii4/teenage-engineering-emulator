@@ -47,7 +47,8 @@ for (const [w, h] of VIEWPORTS) {
   await page.goto(URL_, { waitUntil: 'networkidle' });
   const line = {};
   for (const state of ['closed', 'open']) {
-    if (state === 'open') { await page.tap('#tut-toggle'); await page.waitForTimeout(400); }
+    const open = await page.locator('#tut-toggle').getAttribute('aria-expanded') === 'true';
+    if (open !== (state === 'open')) { await page.tap('#tut-toggle'); await page.waitForTimeout(400); }
     const m = await page.evaluate(measure);
     const c = check(m);
     line[state] = { ...c, devBottom: Math.round(m.dev.bottom), innerH: m.innerH, miss: m.miss };

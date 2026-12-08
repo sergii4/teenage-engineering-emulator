@@ -73,6 +73,62 @@ async function importApp() {
   return import(url.href);
 }
 
+test('a fresh project keeps the guide closed until Learn is selected', async () => {
+  const dom = setup();
+  await importApp();
+  const { click, pad } = clickSetup(dom);
+  const toggle = document.getElementById('tut-toggle');
+  assert.equal(document.body.classList.contains('tutorial-open'), false);
+  assert.equal(toggle.textContent, 'Learn');
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  click(pad(0));
+  assert.equal(document.body.classList.contains('tutorial-open'), false);
+  toggle.click();
+  assert.equal(document.body.classList.contains('tutorial-open'), true);
+  assert.equal(toggle.textContent, '×');
+  toggle.click();
+  assert.equal(toggle.textContent, 'Learn');
+  assert.equal(document.body.classList.contains('tutorial-open'), false);
+});
+
+test('Free Play closes the guide without removing sounds or notes', async () => {
+  setup();
+  const { state } = await importApp();
+  state.groups.A[6] = { cat: 'drums', sample: 'kick' };
+  const pending = { group: 'A', cat: 'drums', sample: 'kick', step: 0, pad: 6 };
+  state.scene = [pending];
+  document.getElementById('tut-toggle').click();
+  document.querySelector('[data-path="free"]').click();
+  assert.equal(state.path, 'free');
+  assert.equal(document.body.classList.contains('tutorial-open'), false);
+  assert.equal(document.getElementById('tut-toggle').textContent, 'Learn');
+  assert.equal(state.groups.A[6].sample, 'kick');
+  assert.deepEqual(state.scene, [pending]);
+  document.getElementById('tut-toggle').click();
+  document.querySelector('[data-path="7.2"]').click();
+  assert.equal(document.body.classList.contains('tutorial-open'), true);
+  assert.equal(state.path, '7.2');
+});
+
+test('reset does not automatically open the guide', async () => {
+  setup();
+  const { state } = await importApp();
+  document.getElementById('reset-btn').click();
+  assert.equal(state.stepIdx, 0);
+  assert.equal(document.body.classList.contains('tutorial-open'), false);
+  assert.equal(document.getElementById('tut-toggle').textContent, 'Learn');
+});
+
+test('selecting a project does not automatically open the guide', async () => {
+  const dom = setup();
+  const { state } = await importApp();
+  const { click, pad } = clickSetup(dom);
+  click(document.getElementById('btn-main'));
+  click(pad(5));
+  assert.equal(state.projectSelected, true);
+  assert.equal(document.body.classList.contains('tutorial-open'), false);
+});
+
 test('7.1 — make a beat from scratch — every step advances in order', async () => {
   const dom = setup();
   const { state } = await importApp();

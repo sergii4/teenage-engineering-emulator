@@ -12,10 +12,19 @@ try {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: true });
     await page.goto(url, { waitUntil: 'networkidle' });
     const toggle = page.locator('#tut-toggle');
-    assert.equal(await toggle.textContent(), '?');
+    const appearance = () => toggle.evaluate(el => {
+      const style = window.getComputedStyle(el);
+      return { background: style.backgroundColor, color: style.color, width: el.getBoundingClientRect().width, height: el.getBoundingClientRect().height };
+    });
+    const closedStyle = { background: 'rgb(240, 90, 36)', color: 'rgb(15, 14, 18)', width: 44, height: 44 };
+    assert.deepEqual(await appearance(), closedStyle);
+    assert.equal(await toggle.textContent(), 'Learn');
+    assert.equal(await page.locator('#tutorial-panel').isVisible(), false);
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
     await toggle.tap();
     assert.equal(await toggle.textContent(), '×');
+    assert.deepEqual(await appearance(), { background: 'rgba(0, 0, 0, 0)', color: 'rgb(245, 245, 245)', width: 44, height: 44 });
+    assert.equal(await page.locator('#tutorial-panel').isVisible(), true);
     assert.equal(await toggle.getAttribute('aria-label'), 'Close tutorial');
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
     if (process.env.INJECT_TOGGLE_OVERLAP === '1') await toggle.evaluate(el => {
@@ -54,11 +63,27 @@ try {
     }
     await page.screenshot({ path: `${shots}/${width}x${height}-open.png` });
     await toggle.tap();
-    assert.equal(await toggle.textContent(), '?');
+    assert.equal(await toggle.textContent(), 'Learn');
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
-    assert.equal(await toggle.getAttribute('aria-label'), 'Open tutorial');
+    assert.equal(await toggle.getAttribute('aria-label'), 'Learn');
+    assert.equal(await page.locator('#tutorial-panel').isVisible(), false);
+    assert.deepEqual(await appearance(), closedStyle, 'Touch hover must not alter the closed style');
+    await page.screenshot({ path: `${shots}/${width}x${height}-closed.png` });
     await toggle.tap();
     assert.equal(await toggle.textContent(), '×');
+    await page.locator('[data-path="free"]').tap();
+    assert.equal(await page.locator('#tutorial-panel').isVisible(), false);
+    assert.equal(await toggle.textContent(), 'Learn');
+    const closed = await toggle.boundingBox();
+    assert.equal(closed.width, 44);
+    assert.equal(closed.height, 44);
+    await toggle.tap();
+    await page.locator('[data-path="7.2"]').tap();
+    assert.equal(await page.locator('#tutorial-panel').isVisible(), true);
+    assert.equal(await toggle.textContent(), '×');
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.equal(await page.locator('#tutorial-panel').isVisible(), false, 'A fresh load must keep the guide closed');
+    assert.equal(await toggle.textContent(), 'Learn');
     console.log(`${width}x${height}: 44px header slot, no text overlap, fixed device, and open/close PASS`);
     await page.close();
   }
