@@ -23,7 +23,7 @@ try {
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
     await toggle.tap();
     assert.equal(await toggle.textContent(), '×');
-    assert.deepEqual(await appearance(), { background: 'rgba(0, 0, 0, 0)', color: 'rgb(245, 245, 245)', width: 44, height: 44 });
+    assert.deepEqual(await appearance(), { background: 'rgba(0, 0, 0, 0)', color: width > 980 ? 'rgb(15, 14, 18)' : 'rgb(245, 245, 245)', width: 44, height: 44 });
     assert.equal(await page.locator('#tutorial-panel').isVisible(), true);
     assert.equal(await toggle.getAttribute('aria-label'), 'Close tutorial');
     assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
