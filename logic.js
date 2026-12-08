@@ -1,9 +1,10 @@
 // Pure logic — no DOM, no audio. Testable in node.
 
 export const DRUM_SAMPLES = ['kick', 'snare', 'hat', 'clap', 'tom', 'rim', 'perc', 'shaker'];
-export const BASS_SAMPLES = ['sub', 'pluck', 'growl', 'pulse', '808'];
-export const MELODY_SAMPLES = ['lead', 'pluck', 'pad', 'bell', 'arp', 'flute'];
+export const BASS_SAMPLES = ['sub', 'pluck', 'growl', 'pulse', '808', 'reese', 'acid'];
+export const MELODY_SAMPLES = ['piano', 'marimba', 'bell', 'flute', 'guitar', 'strings'];
 export const SCALE = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79]; // C4..G5
+export const padMidi = (index, category) => SCALE[index] - (category === 'bass' ? 24 : 0);
 export const INTERVALS = ['1/8', '1/8T', '1/16', '1/16T', '1/32'];
 export const FX_TYPES = ['delay', 'reverb', 'distortion', 'chorus', 'filter', 'compressor'];
 export const CAT_BY_GROUP = { A: 'drums', B: 'bass', C: 'melody', D: 'sample' };
@@ -15,6 +16,16 @@ export function createState() {
     mode: 'main',
     project: 6,
     projectSelected: false,
+    projectSelectArmed: false,
+    padSelected: false,
+    selectedGroups: {},
+    keySample: null,
+    lastNote: null,
+    samplingPad: null,
+    sampleStatus: 'idle',
+    sampleError: '',
+    fxLatched: false,
+    faderActive: false,
     groups: { A: Array(12).fill(null), B: Array(12).fill(null), C: Array(12).fill(null), D: Array(12).fill(null) },
     currentGroup: 'A',
     currentPad: 0,
@@ -73,6 +84,10 @@ export function cycleFx(state, delta) {
   fx.type = FX_TYPES[(i + delta + FX_TYPES.length) % FX_TYPES.length];
 }
 
+export function starterDrum(state) {
+  return ['kick', 'snare', 'hat'].find(sample => !state.groups.A.some(pad => pad?.sample === sample)) || 'kick';
+}
+
 export function scrollSample(state, delta) {
   const group = state.currentGroup;
   const cat = CAT_BY_GROUP[group];
@@ -80,7 +95,10 @@ export function scrollSample(state, delta) {
   const catalog = CATALOG[cat];
   const pad = state.groups[group][state.currentPad];
   const cur = pad ? catalog.indexOf(pad.sample) : -1;
-  const next = (cur + delta + catalog.length) % catalog.length;
+  let next = (cur + delta + catalog.length) % catalog.length;
+  if (!pad && group === 'A' && state.path === '7.1' && [1, 2].includes(state.stepIdx) && delta === 1) {
+    next = catalog.indexOf(starterDrum(state));
+  }
   state.groups[group][state.currentPad] = { cat, sample: catalog[next] };
   return true;
 }
@@ -91,11 +109,11 @@ export function changeInterval(state, delta) {
   state.flags.intervalChanged = true;
 }
 
-export function recordSample(state, padIdx, duration) {
-  if (duration < 400) return false;
-  state.groups[state.currentGroup][padIdx] = { cat: 'sample', sample: 'voice' };
+export function recordSample(state, padIdx, buffer) {
+  if (!buffer || !Number.isFinite(buffer.duration) || buffer.duration <= 0 || !Number.isInteger(buffer.length) || buffer.length <= 0 || !Number.isInteger(buffer.numberOfChannels) || buffer.numberOfChannels <= 0 || typeof buffer.getChannelData !== 'function') return false;
+  state.groups[state.currentGroup][padIdx] = { cat: 'sample', sample: 'voice', buffer };
   state.flags.sampleRecorded = true;
-  state.flags.playedSample = true;
+  state.flags.playedSample = false;
   return true;
 }
 

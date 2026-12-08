@@ -16,8 +16,8 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     const centers = {
       main: [160, 306], sound: [100, 306], keys: [40, 357], record: [340, 547], play: [400, 547], shift: [40, 556],
-      a: [100, 367], b: [100, 427], c: [100, 487], plus: [400, 487],
-      p1: [160, 487], p2: [220, 487], p3: [280, 487], p6: [280, 427], p9: [280, 367],
+      a: [100, 367], b: [100, 427], c: [100, 487], plus: [400, 487], minus: [340, 487],
+      p1: [160, 487], p2: [220, 487], p3: [280, 487], p4: [160, 427], p6: [280, 427], p7: [160, 367], p8: [220, 367], p9: [280, 367],
     };
     const point = async key => {
       const box = await page.locator('.face-art').boundingBox();
@@ -38,6 +38,21 @@ try {
       const highlighted = await page.locator('.hl').evaluateAll(elements => elements.map(el => el.dataset.ctl).sort());
       assert.deepEqual(highlighted, [...controls].sort());
     };
+    const bank = async (group, target, loaded = []) => {
+      const actual = await page.evaluate(() => ({
+        group: document.querySelector('.hotspot.active[data-group]')?.dataset.group,
+        screen: document.querySelector('#screen .line1')?.textContent,
+        highlighted: [...document.querySelectorAll('.hl')].map(el => el.dataset.ctl).sort(),
+        loaded: [...document.querySelectorAll('.recorded')].map(el => el.dataset.ctl).sort(),
+        flashes: document.querySelectorAll('.flash').length,
+      }));
+      assert.equal((await state()).currentGroup, group);
+      assert.equal(actual.group, group);
+      assert.equal(actual.screen, group);
+      assert.deepEqual(actual.highlighted, [target]);
+      assert.deepEqual(actual.loaded, [...loaded].sort());
+      assert.equal(actual.flashes, 0);
+    };
     const keysPoint = await point('keys');
     const keysTarget = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-ctl]')?.dataset.ctl, keysPoint);
     assert.equal(keysTarget, 'keys', 'Artwork KEYS must receive touches');
@@ -50,7 +65,13 @@ try {
       assert.ok(Math.abs(actualKeys[i] - expected) < 2, 'KEYS frame must match artwork bounds');
     });
     await shot('step1');
+    await cue('Press MAIN to select a project.', ['main']);
     await tap('main');
+    await cue('Press pad 6 to select project 6.', ['pad-6']);
+    await tap('main');
+    await cue('Press MAIN to select a project.', ['main']);
+    await tap('main');
+    await cue('Press pad 6 to select project 6.', ['pad-6']);
     await tap('p6');
     assert.equal((await state()).stepIdx, 1, 'Step 1: MAIN then artwork pad 6 must advance');
     console.log(`${width}x${height}: step 1 tap PASS`);
@@ -64,25 +85,50 @@ try {
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     assert.equal((await state()).stepIdx, 1, 'Step 1: hold MAIN and artwork pad 9 must advance');
     console.log(`${width}x${height}: step 1 hold PASS`);
-    await tap('sound'); await tap('a'); await tap('p1'); await tap('plus');
+    await tap('sound'); await tap('a'); await tap('p7'); await tap('plus');
     assert.equal((await state()).stepIdx, 2, 'Must reach step 3 after loading one drum');
     await shot('step3');
     await tap('main');
     assert.equal((await state()).stepIdx, 2, 'MAIN alone must not pass incomplete group setup');
-    await tap('sound'); await tap('a');
-    await tap('p2'); await tap('plus'); await tap('p3'); await tap('plus');
-    await tap('b'); await tap('p1'); await tap('plus');
-    await tap('c'); await tap('p1'); await tap('plus');
+    await tap('sound');
+    await tap('b');
+    await bank('B', 'pad-4');
+    await shot('step3-early-B');
+    await tap('p4'); await tap('plus');
+    const bassReady = 'Group B is ready. Press C to select the melody group.';
+    await cue(bassReady, ['group-c']);
+    await tap('minus');
+    await cue(bassReady, ['group-c']);
+    await tap('plus');
+    await cue(bassReady, ['group-c']);
+    assert.equal((await state()).currentGroup, 'B');
+    await shot('step3-B-to-C');
+    await tap('c');
+    await bank('C', 'pad-1');
+    await shot('step3-early-C');
+    await tap('p1'); await tap('plus');
+    await tap('a');
+    await bank('A', 'pad-8', ['pad-7']);
+    await shot('step3-return-A');
+    await tap('p8'); await tap('plus'); await tap('p9'); await tap('plus');
     const groups = await state();
     assert.equal(groups.stepIdx, 3, 'Step 3 must advance to the MAIN instruction');
     assert.equal(groups.groups.A.filter(pad => pad?.cat === 'drums').length, 3);
+    assert.deepEqual(groups.groups.A.slice(6, 9).map(pad => pad.sample), ['kick', 'snare', 'hat']);
     assert.equal(groups.groups.B.filter(pad => pad?.cat === 'bass').length, 1);
     assert.equal(groups.groups.C.filter(pad => pad?.cat === 'melody').length, 1);
     assert.ok(groups.groups.D.every(pad => pad === null));
-    console.log(`${width}x${height}: step 3 loading and recovery PASS`);
+    console.log(`${width}x${height}: early B/C switches and return to A PASS`);
+    await tap('c');
+    assert.deepEqual(await page.locator('.hl').evaluateAll(elements => elements.map(el => el.dataset.ctl)), ['main']);
     await tap('main');
     assert.equal((await state()).stepIdx, 4, 'Must reach step 5');
     await shot('step5');
+    await cue('Press A to select the drum group.', ['group-a']);
+    await tap('a');
+    await tap('p7');
+    await tap('b');
+    assert.equal(await page.locator('.flash').count(), 0, 'Changing groups must remove old pad flashes');
     await cue('Press A to select the drum group.', ['group-a']);
     await tap('a');
     await cue('Press RECORD.', ['record']);
@@ -99,23 +145,23 @@ try {
     await tap('record'); await tap('play');
     await cue('Wait for four clicks.', []);
     await page.waitForTimeout(2100);
-    await cue('Play drum pads. Press PLAY when done.', ['pad-1', 'pad-2', 'pad-3', 'play']);
+    await cue('Play kick, snare and hi-hat pads for your rhythm. Press PLAY when done.', ['pad-7', 'pad-8', 'pad-9', 'play']);
     await shot('step5-recording');
-    await tap('p1'); await tap('p2'); await tap('play');
+    await tap('p7'); await tap('p8'); await tap('play');
     assert.ok((await state()).scene.length >= 2, 'Drum taps must record notes');
-    await cue('Press SHIFT to prepare to save.', ['shift']);
+    await cue('Keep this recording in the beat: select SHIFT, then MAIN (COMMIT).', ['shift']);
     await tap('main');
     assert.equal((await state()).scenes.length, 0, 'MAIN alone must not save');
     await tap('shift');
-    await cue('Press MAIN to save. Press SHIFT to cancel.', ['main', 'shift']);
+    await cue('Keep this recording in the beat: select MAIN (COMMIT).', ['main']);
     assert.equal((await state()).shift, false, 'No finger must remain held');
     assert.equal((await state()).scenes.length, 0, 'Selecting SHIFT must not save');
     await tap('shift');
-    await cue('Press SHIFT to prepare to save.', ['shift']);
+    await cue('Keep this recording in the beat: select SHIFT, then MAIN (COMMIT).', ['shift']);
     await tap('shift');
     await page.clock.install();
     await page.clock.fastForward(60_000);
-    await cue('Press MAIN to save. Press SHIFT to cancel.', ['main', 'shift']);
+    await cue('Keep this recording in the beat: select MAIN (COMMIT).', ['main']);
     await shot('step5-save');
     await tap('main');
     assert.equal((await state()).shiftLatched, false, 'Saving must clear SHIFT selection');

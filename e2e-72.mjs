@@ -1,6 +1,6 @@
 // 7.2 end-to-end — live site, sequencing path, all 8 steps.
 import { chromium } from 'playwright-core';
-import { STEPS_72 as STEPS } from './steps.js';
+import { tutorialCue } from './steps.js';
 import { mkdirSync } from 'node:fs';
 const URL_ = process.argv.slice(2).find(a => a.startsWith('http')) || 'https://teenage-engineering-emulator.vercel.app/';
 const shotDir = '/tmp/e2e-72';
@@ -17,7 +17,12 @@ const read = async () => {
   }));
   const m = /^Step (\d+) of 8$/.exec(r.progress || '');
   if (m) {
-    const want = [...STEPS[+m[1] - 1].controls].sort();
+    const cue = tutorialCue(await page.evaluate(async () => {
+      const { state } = await import('./app.js');
+      return JSON.parse(JSON.stringify(state));
+    }));
+    const want = [...cue.controls].sort();
+    if (r.hint !== cue.hint) throw new Error(`Hint mismatch at ${r.progress}`);
     if (JSON.stringify(want) !== JSON.stringify(r.hl)) {
       console.error(`FAIL highlight mismatch at ${r.progress}: hl=[${r.hl}] want=[${want}]`);
       process.exit(1);
@@ -78,10 +83,16 @@ await page.waitForTimeout(300);
 console.log('step6:', JSON.stringify(await read()));
 if ((await read()).progress !== 'Step 7 of 8') { console.error('step 6 failed'); process.exit(1); }
 
-// Step 7 — drums
-await btn('btn-record').dispatchEvent('pointerdown');
-for (let i = 0; i < 5; i++) { await pad((i % 4) + 1).dispatchEvent('pointerdown'); await pad((i % 4) + 1).dispatchEvent('pointerup'); }
-await btn('btn-record').dispatchEvent('pointerup');
+// Step 7 — place the kick and snare at the named positions.
+const tap = async (control) => { await control.dispatchEvent('pointerdown'); await control.dispatchEvent('pointerup'); };
+await tap(btn('btn-sound')); await tap(pad(2)); await tap(btn('btn-plus')); await tap(btn('btn-main'));
+for (const [step, padNumber] of [[0, 1], [4, 1], [8, 1], [12, 1], [4, 2], [12, 2]]) {
+  for (let moves = 0; await page.evaluate(async () => (await import('./app.js')).state.currentStep) !== step; moves++) {
+    if (moves >= 16) throw new Error('Could not reach the target step');
+    await tap(btn('btn-plus'));
+  }
+  await tap(btn('btn-record')); await tap(pad(padNumber));
+}
 await page.waitForTimeout(400);
 console.log('step7:', JSON.stringify(await read()));
 if ((await read()).progress !== 'Step 8 of 8') { console.error('step 7 failed'); process.exit(1); }

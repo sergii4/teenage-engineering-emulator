@@ -112,6 +112,26 @@ test('scrollSample cycles the catalog on the current pad and sets the pad', () =
   assert.equal(s.groups.A[0].sample, DRUM_SAMPLES[1]);
 });
 
+test('guided A setup starts with kick, snare, and hi-hat on pads 7, 8, and 9', () => {
+  const state = stateWith({ path: '7.1', stepIdx: 2 });
+  for (const index of [6, 7, 8]) {
+    state.currentPad = index;
+    scrollSample(state, 1);
+  }
+  assert.deepEqual(state.groups.A.slice(6, 9).map(pad => pad.sample), ['kick', 'snare', 'hat']);
+  state.currentPad = 7;
+  scrollSample(state, 1);
+  assert.equal(state.groups.A[7].sample, 'hat', 'The user can still choose another sound');
+  scrollSample(state, -1);
+  assert.equal(state.groups.A[7].sample, 'snare');
+});
+
+test('free play keeps the normal drum catalog order', () => {
+  const state = stateWith({ path: 'free', currentPad: 7 });
+  scrollSample(state, 1);
+  assert.equal(state.groups.A[7].sample, 'kick');
+});
+
 test('scrollSample in group D (samples) does nothing', () => {
   const s = stateWith();
   s.currentGroup = 'D';
@@ -131,19 +151,21 @@ test('changeInterval moves through intervals and wraps', () => {
 });
 
 // ---- recordSample ----
-test('recordSample records after 400ms and sets flags', () => {
+test('recordSample stores decoded microphone audio and sets flags', () => {
   const s = stateWith();
   s.currentGroup = 'D';
-  assert.equal(recordSample(s, 0, 500), true);
+  const buffer = { duration: 0.5, length: 22050, numberOfChannels: 1, getChannelData: () => new Float32Array(22050) };
+  assert.equal(recordSample(s, 0, buffer), true);
+  assert.equal(s.groups.D[0].buffer, buffer);
   assert.equal(s.groups.D[0].cat, 'sample');
   assert.equal(s.flags.sampleRecorded, true);
-  assert.equal(s.flags.playedSample, true);
+  assert.equal(s.flags.playedSample, false);
 });
 
-test('recordSample ignores short holds', () => {
+test('recordSample rejects missing audio', () => {
   const s = stateWith();
   s.currentGroup = 'D';
-  assert.equal(recordSample(s, 0, 100), false);
+  assert.equal(recordSample(s, 0, null), false);
   assert.equal(s.groups.D[0], null);
 });
 
@@ -169,24 +191,30 @@ test('7.1 step 2 requires at least 1 drum in group A', () => {
   s.groups.A = padsWith('A', 'drums', 0);
   assert.equal(step.check(s), false);
   s.groups.A = padsWith('A', 'drums', 1);
+  assert.equal(step.check(s), false, 'A must be selected explicitly');
+  s.selectedGroups.A = true;
   assert.equal(step.check(s), true);
 });
 
-test('7.1 step 3 requires A=drums, B=bass, C=melody, D=empty', () => {
+test('7.1 step 3 requires the three sound groups without blocking existing samples', () => {
   const step = TUTORIALS['7.1'][2];
   const s = stateWith();
   s.groups.A = padsWith('A', 'drums', 3);
   s.groups.B = padsWith('B', 'bass', 1);
   s.groups.C = padsWith('C', 'melody', 1);
+  assert.equal(step.check(s), false, 'Each group must be selected explicitly');
+  s.selectedGroups = { A: true, B: true, C: true };
   assert.equal(step.check(s), true);
-  s.groups.D = padsWith('D', 'drums', 1);
-  assert.equal(step.check(s), false);
+  s.groups.D[0] = { cat: 'sample', sample: 'voice' };
+  assert.equal(step.check(s), true, 'An existing sample must not block group setup');
 });
 
-test('7.1 step 5 requires a committed scene', () => {
+test('7.1 step 5 requires committed drum notes', () => {
   const step = TUTORIALS['7.1'][4];
   assert.equal(step.check(stateWith({ scenes: [] })), false);
-  assert.equal(step.check(stateWith({ scenes: [[{ step: 0 }]] })), true);
+  assert.equal(step.check(stateWith({ scenes: [[]] })), false);
+  assert.equal(step.check(stateWith({ scenes: [[{ step: 0 }]] })), false);
+  assert.equal(step.check(stateWith({ scenes: [[{ step: 0, group: 'A', cat: 'drums', sample: 'kick' }]] })), true);
 });
 
 test('7.1 step 6 requires the pattern to have grown', () => {
@@ -199,6 +227,8 @@ test('7.1 step 7 requires keys mode with group B bass selected', () => {
   const step = TUTORIALS['7.1'][6];
   const s = stateWith({ mode: 'keys', currentGroup: 'B' });
   s.groups.B = padsWith('B', 'bass', 1);
+  assert.equal(step.check(s), false, 'A loaded bank must not skip sound selection');
+  s.keySample = s.groups.B[0];
   assert.equal(step.check(s), true);
   s.mode = 'main';
   assert.equal(step.check(s), false);
@@ -212,11 +242,14 @@ test('7.1 step 12 requires a recorded sample in group D', () => {
   assert.equal(step.check(s), true);
 });
 
-test('7.1 step 14 requires fx mode with an FX amount', () => {
+test('7.1 step 14 requires FX listening and an explicit return to MAIN', () => {
   const step = TUTORIALS['7.1'][13];
   const s = stateWith({ mode: 'fx' });
-  assert.equal(step.check(s), false);
   s.fx.A.amt = 0.5;
+  assert.equal(step.check(s), false);
+  s.flags.fxAuditioned = true;
+  assert.equal(step.check(s), false);
+  s.mode = 'main';
   assert.equal(step.check(s), true);
 });
 
@@ -238,12 +271,15 @@ test('7.2 step 4 requires the step-one flag', () => {
   assert.equal(step.check(stateWith({ flags: { stepOne: true } })), true);
 });
 
-test('7.2 step 7 requires at least 5 notes', () => {
+test('7.2 step 7 requires the instructed kick and snare positions', () => {
   const step = TUTORIALS['7.2'][6];
   const s = stateWith();
-  s.scene = Array.from({ length: 4 }, () => ({ step: 0 }));
-  assert.equal(step.check(s), false);
-  s.scene = Array.from({ length: 5 }, () => ({ step: 0 }));
+  s.scene = Array.from({ length: 6 }, () => ({ group: 'A', sample: 'kick', step: 0 }));
+  assert.equal(step.check(s), false, 'Arbitrary notes must not complete the pattern');
+  s.scene = [['kick', 0], ['kick', 4], ['kick', 8], ['kick', 12], ['snare', 4]]
+    .map(([sample, step]) => ({ group: 'A', sample, step }));
+  assert.equal(step.check(s), false, 'The last snare is still missing');
+  s.scene.push({ group: 'A', sample: 'snare', step: 12 });
   assert.equal(step.check(s), true);
 });
 

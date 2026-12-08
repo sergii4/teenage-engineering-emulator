@@ -18,12 +18,27 @@ try {
       const results = [];
       for (const [path, steps] of Object.entries(TUTORIALS)) {
         for (let stepIdx = 0; stepIdx < steps.length; stepIdx++) {
-          const variants = steps[stepIdx].id === 'record-beat' ? [
+          const variants = steps[stepIdx].id === 'fx' ? [
+            {}, { mode: 'fx' }, { mode: 'fx', playing: true },
+            ...['delay', 'reverb', 'distortion', 'chorus', 'filter', 'compressor'].map(type => ({
+              mode: 'fx', playing: true, flags: { fxAuditioned: true },
+              fx: { ...createState().fx, A: { type, amt: 0.6 } },
+            })),
+          ] : steps[stepIdx].id === 'record-beat' ? [
             { mode: 'sound' }, { currentGroup: 'C' }, {}, { armed: true },
             { playing: true, armed: true, countingIn: true },
             { playing: true, armed: true }, { playing: true },
             { scene: [{ group: 'A', pad: 0 }] },
             { scene: [{ group: 'A', pad: 0 }], shiftLatched: true },
+          ] : ['record-bassline', 'record-melody'].includes(steps[stepIdx].id) ? [
+            { mode: 'keys', currentGroup: steps[stepIdx].id === 'record-bassline' ? 'B' : 'C' },
+            { mode: 'keys', currentGroup: steps[stepIdx].id === 'record-bassline' ? 'B' : 'C', lastNote: 62 },
+          ] : steps[stepIdx].id === 'record-sample' ? [
+            {}, { samplingPad: 9, sampleStatus: 'requesting' },
+            { samplingPad: 9, sampleStatus: 'recording' },
+            { samplingPad: 9, sampleStatus: 'stopping' },
+            { sampleStatus: 'error', sampleError: 'Microphone access blocked. Allow it in browser settings.' },
+            { sampleStatus: 'error', sampleError: 'Could not record audio. Check your microphone and try again.' },
           ] : [{}];
           for (const changes of variants) {
             const state = { ...createState(), path, stepIdx, ...changes };

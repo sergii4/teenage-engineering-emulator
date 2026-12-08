@@ -1,24 +1,28 @@
 // EP–133 K.O.II emulator — state, sequencer, tutorial engine.
 import { AudioEngine } from './audio.js';
+import { MicrophoneRecorder } from './microphone.js';
 
 import {
-  SCALE, BPM,
+  padMidi, BPM,
   createState, stepNotes,
   commitScene, navigateStep, increasePattern, cycleFx, scrollSample, changeInterval, recordSample, stepOne,
 } from './logic.js';
 import { render as renderView, TUTORIALS, hotspot } from './render.js';
 
 const audio = new AudioEngine();
+const microphone = new MicrophoneRecorder({ decode: data => audio.ctx.decodeAudioData(data) });
 export const state = createState();
 
 let playTimer = null;
 let countTimer = null;
-let sampleRecording = null;
+let sampleRequest = 0;
+let sampleStartedAt = 0;
 let recordUsed = false;
 
 // ---------- helpers ----------
 const $ = (id) => document.getElementById(id);
 function setFlag(name) { state.flags[name] = true; }
+function isFxLesson() { return TUTORIALS[state.path]?.[state.stepIdx]?.id === 'fx'; }
 
 function render() { renderView(state); checkTutorial(); }
 
@@ -28,7 +32,15 @@ function checkTutorial() {
   let advanced = false;
   while (state.stepIdx < steps.length) {
     const step = steps[state.stepIdx];
-    if (step.check(state)) { state.stepIdx++; advanced = true; }
+    if (step.check(state)) {
+      state.stepIdx++;
+      state.padSelected = false;
+      state.projectSelectArmed = false;
+      state.shiftLatched = false;
+      state.fxLatched = false;
+      if (steps[state.stepIdx]?.id === 'add-to-beat') state.flags.playedSample = false;
+      advanced = true;
+    }
     else break;
   }
   if (advanced) renderView(state);
@@ -44,21 +56,27 @@ function flashPad(i) {
 
 function audition(pad, _padIdx) {
   const group = state.currentGroup;
-  if (pad.cat === 'drums') audio.playDrum(pad.sample);
-  else if (pad.cat === 'sample') audio.playSampleBlip({ fx: state.fx[group] });
-  else audio.playNote(pad.sample, SCALE[0], pad.cat, { fx: state.fx[group] });
+  if (pad.cat === 'drums') audio.playDrum(pad.sample, { fx: state.fx[group] });
+  else if (pad.cat === 'sample') audio.playSample(pad.buffer, { fx: state.fx[group] });
+  else audio.playNote(pad.sample, padMidi(0, pad.cat), pad.cat, { fx: state.fx[group] });
 }
 
 function onPadDown(i) {
   audio.ensure();
   const s = state;
-  if (s.recordHeld && s.mode === 'main') {
+  s.currentPad = i;
+  s.padSelected = true;
+  if ((s.recordHeld || (s.path === '7.2' && s.armed && !s.playing)) && s.mode === 'main') {
     recordUsed = true;
     const pad = s.groups[s.currentGroup][i];
     if (pad) {
       const note = { step: s.currentStep, group: s.currentGroup, pad: i, sample: pad.sample, cat: pad.cat };
       s.scene.push(note);
       setFlag('stepSequenced');
+      if (!s.recordHeld) {
+        s.armed = false;
+        $('btn-record').classList.remove('rec-on');
+      }
       flashPad(i);
       render();
     }
@@ -67,14 +85,15 @@ function onPadDown(i) {
   if (s.mode === 'sample') { samplePadDown(i); return; }
   if (s.mode === 'keys') {
     s.currentPad = i;
-    const pad = s.groups[s.currentGroup][i];
+    const pad = s.keySample || s.groups[s.currentGroup][i];
     if (pad) {
-      const midi = SCALE[i];
-      const punch = s.fxHeld && s.playing;
-      audio.playNote(pad.sample, midi, pad.cat, {
-        fx: punch ? { type: 'distortion', amt: 0.9 } : s.fx[s.currentGroup],
-        punchIn: punch,
-      });
+      const midi = padMidi(i, pad.cat);
+      s.lastNote = midi;
+      const punch = (s.fxHeld || s.fxLatched) && s.playing;
+      if (punch) s.fxLatched = false;
+      const options = { fx: punch ? { type: 'distortion', amt: 0.9 } : s.fx[s.currentGroup], punchIn: punch, midi };
+      if (pad.cat === 'sample') audio.playSample(pad.buffer, options);
+      else audio.playNote(pad.sample, midi, pad.cat, options);
       if (punch) {
         setFlag('punchIn');
         const note = { step: s.currentStep, group: s.currentGroup, pad: i, sample: pad.sample, cat: pad.cat, midi };
@@ -100,11 +119,12 @@ function onPadDown(i) {
   // main / fx / timing mode — audition + record
   const pad = s.groups[s.currentGroup][i];
   if (pad) {
-    const punch = s.fxHeld && s.playing;
+    const punch = (s.fxHeld || s.fxLatched) && s.playing;
+    if (punch) s.fxLatched = false;
     if (punch) {
-      if (pad.cat === 'drums') audio.playDrum(pad.sample);
-      else if (pad.cat === 'sample') audio.playSampleBlip({ fx: { type: 'distortion', amt: 0.9 } });
-      else audio.playNote(pad.sample, SCALE[0], pad.cat, { fx: { type: 'distortion', amt: 0.9 }, punchIn: true });
+      if (pad.cat === 'drums') audio.playDrum(pad.sample, { fx: { type: 'distortion', amt: 0.9 } });
+      else if (pad.cat === 'sample') audio.playSample(pad.buffer, { fx: { type: 'distortion', amt: 0.9 } });
+      else audio.playNote(pad.sample, padMidi(0, pad.cat), pad.cat, { fx: { type: 'distortion', amt: 0.9 }, punchIn: true });
       setFlag('punchIn');
       const note = { step: s.currentStep, group: s.currentGroup, pad: i, sample: pad.sample, cat: pad.cat };
       s.scene.push(note);
@@ -121,29 +141,79 @@ function onPadDown(i) {
   render();
 }
 
-function samplePadDown(i) {
-  const s = state;
-  const pad = s.groups[s.currentGroup][i];
+function cancelSampling() {
+  sampleRequest++;
+  microphone.cancel();
+  state.samplingPad = null;
+  state.sampleStatus = 'idle';
+  state.sampleError = '';
+}
+
+function sampleFailure(error) {
+  state.samplingPad = null;
+  state.sampleStatus = 'error';
+  state.sampleError = !window.navigator.mediaDevices?.getUserMedia || !window.MediaRecorder
+    ? 'Microphone recording is unavailable in this browser.'
+    : error.name === 'NotAllowedError' || error.name === 'SecurityError'
+      ? 'Microphone access blocked. Allow it in browser settings.'
+    : error.name === 'NotFoundError'
+      ? 'No microphone found. Connect one and try again.'
+      : 'Could not record audio. Check your microphone and try again.';
+  render();
+}
+
+async function finishSample() {
+  if (state.sampleStatus !== 'recording') return;
+  const request = sampleRequest;
+  const pad = state.samplingPad;
+  state.sampleStatus = 'stopping';
+  render();
+  try {
+    const buffer = await microphone.stop();
+    if (request !== sampleRequest) return;
+    if (!recordSample(state, pad, buffer)) throw new Error('No usable audio');
+    state.samplingPad = null;
+    state.sampleStatus = 'ready';
+    render();
+  } catch (error) {
+    if (request === sampleRequest) sampleFailure(error);
+  }
+}
+
+async function samplePadDown(i) {
+  if (state.sampleStatus === 'requesting' || state.sampleStatus === 'stopping') return;
+  if (state.sampleStatus === 'recording') {
+    if (state.samplingPad === i) await finishSample();
+    return;
+  }
+  const pad = state.groups[state.currentGroup][i];
   if (pad) {
-    audio.playSampleBlip({ fx: s.fx[s.currentGroup] });
+    audio.playSample(pad.buffer, { fx: state.fx[state.currentGroup] });
     setFlag('playedSample');
     flashPad(i);
     render();
     return;
   }
-  sampleRecording = { pad: i, start: Date.now() };
-  flashPad(i);
+  const request = ++sampleRequest;
+  state.samplingPad = i;
+  state.sampleStatus = 'requesting';
+  state.sampleError = '';
+  render();
+  try {
+    await microphone.start();
+    if (request !== sampleRequest) return;
+    sampleStartedAt = Date.now();
+    state.sampleStatus = 'recording';
+    render();
+  } catch (error) {
+    if (request === sampleRequest) sampleFailure(error);
+  }
 }
 
-function samplePadUp() {
-  if (!sampleRecording) return;
-  const dur = Date.now() - sampleRecording.start;
-  const i = sampleRecording.pad;
-  sampleRecording = null;
-  if (recordSample(state, i, dur)) {
-    audio.playSampleBlip({ fx: state.fx[state.currentGroup] });
+function samplePadUp(i) {
+  if (state.samplingPad === i && state.sampleStatus === 'recording' && Date.now() - sampleStartedAt >= 400) {
+    void finishSample();
   }
-  render();
 }
 
 // ---------- sequencer ----------
@@ -152,9 +222,9 @@ function stepMs() { return (60 / BPM) * 1000 / 4; } // 1/16
 function playStep(step) {
   for (const n of stepNotes(state.scenes, state.scene, step)) {
     const fx = state.fx[n.group];
-    if (n.cat === 'drums') audio.playDrum(n.sample);
-    else if (n.cat === 'sample') audio.playSampleBlip({ fx });
-    else audio.playNote(n.sample, n.midi ?? SCALE[0], n.cat, { fx });
+    if (n.cat === 'drums') audio.playDrum(n.sample, { fx });
+    else if (n.cat === 'sample') audio.playSample(state.groups[n.group][n.pad]?.buffer, { fx });
+    else audio.playNote(n.sample, n.midi ?? padMidi(0, n.cat), n.cat, { fx });
   }
 }
 
@@ -218,7 +288,10 @@ function bindButton(id, down, up) {
   el.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     audio.ensure();
-    if (id !== 'btn-main' && id !== 'btn-shift') state.shiftLatched = false;
+    if (state.samplingPad != null) cancelSampling();
+    if (id !== 'btn-fx') state.fxLatched = false;
+    if (id !== 'btn-main') state.projectSelectArmed = false;
+    if (!['btn-main', 'btn-shift', 'btn-minus'].includes(id)) state.shiftLatched = false;
     pressed = true;
     down(e);
   });
@@ -242,8 +315,8 @@ function init() {
     const el = hotspot(`pad-${i + 1}`);
     if (!el) continue;
     el.addEventListener('pointerdown', (e) => { e.preventDefault(); onPadDown(i); });
-    el.addEventListener('pointerup', (e) => { e.preventDefault(); if (state.mode === 'sample') samplePadUp(); });
-    el.addEventListener('pointerleave', () => { if (state.mode === 'sample') samplePadUp(); });
+    el.addEventListener('pointerup', (e) => { e.preventDefault(); if (state.mode === 'sample') samplePadUp(i); });
+    el.addEventListener('pointerleave', () => { if (state.mode === 'sample') samplePadUp(i); });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
@@ -251,16 +324,30 @@ function init() {
   document.querySelectorAll('.hotspot[data-group]').forEach((g) => {
     g.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      if (state.samplingPad != null) cancelSampling();
       state.shiftLatched = false;
+      state.projectSelectArmed = false;
+      state.padSelected = false;
+      state.keySample = null;
+      state.lastNote = null;
+      state.fxLatched = false;
+      document.querySelectorAll('.hotspot.flash').forEach(el => el.classList.remove('flash'));
       state.currentGroup = g.dataset.group;
+      state.selectedGroups[state.currentGroup] = true;
       render();
     });
   });
 
   // mode buttons
   bindButton('btn-main', () => {
+    if (state.path !== 'free' && state.stepIdx === 0 && !state.projectSelected) {
+      state.mode = 'main';
+      state.projectSelectArmed = !state.projectSelectArmed;
+      render();
+      return;
+    }
     if (state.shift || state.shiftLatched) {
-      if (state.path === '7.1' && state.stepIdx === 4 && state.playing) return;
+      if (state.path !== 'free' && state.playing) return;
       if (commitScene(state)) {
         state.shiftLatched = false;
         render();
@@ -270,8 +357,13 @@ function init() {
     state.mode = 'main';
     render();
   });
-  bindButton('btn-sound', () => { state.mode = 'sound'; render(); });
-  bindButton('btn-keys', () => { state.mode = 'keys'; render(); });
+  bindButton('btn-sound', () => { state.mode = 'sound'; state.padSelected = false; render(); });
+  bindButton('btn-keys', () => {
+    state.keySample = state.groups[state.currentGroup][state.currentPad];
+    state.lastNote = null;
+    state.mode = 'keys';
+    render();
+  });
   bindButton('btn-timing', () => { state.mode = 'timing'; render(); });
   bindButton('btn-sample', () => { state.mode = 'sample'; render(); });
 
@@ -279,7 +371,16 @@ function init() {
   let fxStart = 0;
   bindButton('btn-fx', () => {
     fxStart = Date.now();
+    if (isFxLesson()) {
+      state.mode = 'fx';
+      state.fxHeld = false;
+      state.fxLatched = false;
+      render();
+      return;
+    }
     state.fxHeld = true;
+    if (state.path !== 'free' && state.playing) state.fxLatched = !state.fxLatched;
+    render();
   }, () => {
     state.fxHeld = false;
     if (Date.now() - fxStart < 250 && !state.playing) state.mode = 'fx';
@@ -307,7 +408,7 @@ function init() {
   // shift
   bindButton('btn-shift', () => {
     state.shift = true;
-    if (state.path === '7.1' && state.stepIdx === 4 && !state.playing && state.scene.length) {
+    if (state.path !== 'free' && !state.playing) {
       state.shiftLatched = !state.shiftLatched;
     }
     render();
@@ -315,14 +416,21 @@ function init() {
 
   // minus / plus
   bindButton('btn-minus', () => {
-    if (state.shift && state.mode === 'main') {
+    if ((state.shift || state.shiftLatched) && state.mode === 'main') {
+      state.shiftLatched = false;
       stepOne(state);
       render();
       return;
     }
     if (state.mode === 'main') { navigateStep(state, -1); render(); return; }
     if (state.mode === 'fx') { cycleFx(state, -1); render(); return; }
-    if (state.mode === 'sound') { if (scrollSample(state, -1)) render(); return; }
+    if (state.mode === 'sound') {
+      if (scrollSample(state, -1)) {
+        audition(state.groups[state.currentGroup][state.currentPad], state.currentPad);
+        render();
+      }
+      return;
+    }
     if (state.mode === 'timing') { changeInterval(state, -1); render(); return; }
   });
   bindButton('btn-plus', () => {
@@ -339,15 +447,49 @@ function init() {
     if (state.shift && state.mode === 'main') { navigateStep(state, 4); render(); return; }
     if (state.mode === 'main') { navigateStep(state, 1); render(); return; }
     if (state.mode === 'fx') { cycleFx(state, 1); render(); return; }
-    if (state.mode === 'sound') { if (scrollSample(state, 1)) render(); return; }
+    if (state.mode === 'sound') {
+      if (scrollSample(state, 1)) {
+        audition(state.groups[state.currentGroup][state.currentPad], state.currentPad);
+        render();
+      }
+      return;
+    }
     if (state.mode === 'timing') { changeInterval(state, 1); render(); return; }
   });
 
-  // fader — FX amount
-  $('fader').addEventListener('input', (e) => {
-    state.fx[state.currentGroup].amt = e.target.value / 100;
+  // Fader position maps directly to FX amount, independent of native range orientation.
+  const fader = $('fader');
+  let faderPointer = null;
+  const setFader = value => {
+    fader.value = Math.round(Math.max(0, Math.min(100, value)));
+    state.fx[state.currentGroup].amt = Number(fader.value) / 100;
+    state.faderActive = true;
+    state.shiftLatched = false;
+    if (isFxLesson() && state.currentGroup === 'A' && state.playing && !state.armed && state.fx.A.amt > 0) setFlag('fxAuditioned');
     render();
+  };
+  const moveFader = event => {
+    const box = fader.getBoundingClientRect();
+    setFader((box.bottom - box.height * 0.1 - event.clientY) / (box.height * 0.8) * 100);
+  };
+  fader.addEventListener('input', event => setFader(Number(event.target.value)));
+  fader.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    faderPointer = event.pointerId;
+    fader.setPointerCapture?.(event.pointerId);
+    moveFader(event);
   });
+  fader.addEventListener('pointermove', event => {
+    if (faderPointer !== null && event.pointerId === faderPointer) {
+      event.preventDefault();
+      moveFader(event);
+    }
+  });
+  fader.addEventListener('pointerup', event => {
+    if (event.pointerId === faderPointer) { moveFader(event); faderPointer = null; }
+  });
+  fader.addEventListener('pointercancel', () => { faderPointer = null; });
+  fader.addEventListener('lostpointercapture', () => { faderPointer = null; });
 
   // volume knob — master gain
   $('knob-vol').addEventListener('input', (e) => {
@@ -372,8 +514,15 @@ function init() {
   };
   document.querySelectorAll('.tab').forEach((tab) => {
     tab.addEventListener('click', () => {
+      cancelSampling();
       state.shiftLatched = false;
       state.shift = false;
+      state.projectSelectArmed = false;
+      state.padSelected = false;
+      state.keySample = null;
+      state.lastNote = null;
+      state.fxLatched = false;
+      state.selectedGroups = {};
       state.path = tab.dataset.path;
       state.stepIdx = 0;
       state.flags = {};
@@ -389,6 +538,10 @@ function init() {
     reset();
   });
 
+  window.addEventListener('pagehide', cancelSampling);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { cancelSampling(); render(); }
+  });
   render();
 
   // tutorial toggle — hidden by default, opened on demand
@@ -396,6 +549,7 @@ function init() {
   if (toggle) {
     toggle.addEventListener('click', () => {
       document.body.classList.toggle('tutorial-open');
+      render();
     });
   }
 }
@@ -403,7 +557,15 @@ function init() {
 function reset() {
   state.mode = 'main';
   state.project = 6;
+  cancelSampling();
+  state.keySample = null;
+  state.lastNote = null;
+  state.fxLatched = false;
+  state.faderActive = false;
   state.projectSelected = false;
+  state.selectedGroups = {};
+  state.projectSelectArmed = false;
+  state.padSelected = false;
   state.groups = { A: Array(12).fill(null), B: Array(12).fill(null), C: Array(12).fill(null), D: Array(12).fill(null) };
   state.currentGroup = 'A';
   state.currentPad = 0;
@@ -436,19 +598,20 @@ function reset() {
 function initProjectSelect() {
   const mainBtn = $('btn-main');
   let mainHeld = false;
-  let mainArmDeadline = 0;
   mainBtn.addEventListener('pointerdown', () => { mainHeld = true; });
-  mainBtn.addEventListener('pointerup', () => { mainHeld = false; mainArmDeadline = Date.now() + 3000; });
+  mainBtn.addEventListener('pointerup', () => { mainHeld = false; });
   mainBtn.addEventListener('pointercancel', () => { mainHeld = false; });
   for (let i = 5; i < 12; i++) {
     const padEl = hotspot(`pad-${i + 1}`);
     if (!padEl) continue;
     padEl.addEventListener('pointerdown', () => {
-      const armed = mainHeld || Date.now() <= mainArmDeadline;
+      const armed = mainHeld || state.projectSelectArmed;
       if (armed && state.mode === 'main') {
         state.project = 6 + (i - 5);
         state.projectSelected = true;
-        mainArmDeadline = 0;
+        state.selectedGroups = {};
+        state.projectSelectArmed = false;
+        mainHeld = false;
         render();
       }
     });
