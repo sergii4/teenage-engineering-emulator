@@ -30,12 +30,14 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
 /* ---------- layout ---------- */
 .tut-toggle {
   position: fixed; top: 14px; right: 14px; z-index: 10;
-  width: 34px; height: 34px; border-radius: 0;
+  width: 44px; height: 44px; border-radius: 0;
   background: #0f0e12; color: #f5f5f5; border: none;
   font-size: 15px; font-weight: 700; cursor: pointer;
   font-family: "Univers Next", "Univers", "Neue Haas Grotesk", "Helvetica Neue", Arial, sans-serif;
 }
 .tut-toggle:hover { background: #f05a24; }
+.tut-head { display: grid; grid-template-columns: minmax(0, 1fr) 44px; column-gap: 8px; row-gap: 5px; align-items: center; }
+.tut-head > .tut-toggle { position: static; grid-column: 2; grid-row: 1 / 4; align-self: start; justify-self: end; }
 .layout { flex: 1; display: grid; grid-template-columns: 1fr; min-height: 0; }
 body.tutorial-open .layout { grid-template-columns: 320px 1fr; }
 @media (max-width: 980px) {
@@ -48,7 +50,10 @@ body.tutorial-open .layout { grid-template-columns: 320px 1fr; }
     flex-direction: column !important; gap: 8px; align-items: stretch;
   }
   body.tutorial-open .tutorial { display: flex !important; }
-  .tut-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; padding-right: 44px; }
+  .tut-head { row-gap: 8px; }
+  .tut-head .path-tabs { grid-row: 1; }
+  .tut-head .tut-progress { grid-row: 2; }
+  .tut-head > .tut-toggle { grid-row: 1 / 3; }
   .tut-head h2 { font-size: 10px; letter-spacing: 0.24em; margin: 0; color: #0f0e12; }
   .path-tabs { display: flex; gap: 4px; }
   .path-tabs .tab { padding: 5px 10px; font-size: 9px; letter-spacing: 0.08em; white-space: nowrap; border-radius: 0; }
@@ -61,15 +66,15 @@ body.tutorial-open .layout { grid-template-columns: 320px 1fr; }
 
 body.tutorial-open .tutorial { display: flex; }
 @media (max-width: 980px) { .tutorial { border-right: none; border-bottom: 1px solid #e0e0e0; } }
-.tut-head h2 { font-size: 13px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #0f0e12; margin: 0 0 10px; }
-.path-tabs { display: flex; gap: 6px; }
+.tut-head h2 { font-size: 13px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #0f0e12; margin: 0; grid-column: 1; grid-row: 1; }
+.path-tabs { display: flex; gap: 6px; min-width: 0; grid-column: 1; grid-row: 2; }
 .tab {
   flex: 1; background: #fff; color: #0f0e12;
   border: 1px solid #e5e5e5; border-radius: 0;
   padding: 9px 4px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; font-family: inherit;
 }
 .tab.active { background: #f05a24; color: #fff; border-color: #f05a24; font-weight: 700; }
-.tut-progress { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: #f05a24; font-weight: 700; }
+.tut-progress { grid-column: 1; grid-row: 3; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: #f05a24; font-weight: 700; }
 .tut-hint {
   background: #fff; border: 1px solid #e5e5e5; border-left: 3px solid #f05a24;
   padding: 12px 14px; font-size: 14px; line-height: 1.45; color: #0f0e12;

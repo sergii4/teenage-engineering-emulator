@@ -10,7 +10,7 @@
     "validate:voices": "node validate-voices.mjs",
     "e2e": "node e2e-71.mjs",
     "verify": "npm run validate && npm run validate:voices && npm test && npm run e2e && npm run e2e:72 && npm run verify:phone",
-    "verify:phone": "node validate-phone.mjs && node validate-step-layout.mjs && node e2e-phone-touch.mjs && node e2e-guided.mjs --all-sizes && node e2e-fader.mjs",
+    "verify:phone": "node validate-phone.mjs && node validate-step-layout.mjs && node e2e-phone-touch.mjs && node e2e-guided.mjs --all-sizes && node e2e-fader.mjs && node e2e-tutorial-toggle.mjs",
     "e2e:72": "node e2e-72.mjs",
     "e2e:gesture": "node e2e-gesture.mjs"
   },

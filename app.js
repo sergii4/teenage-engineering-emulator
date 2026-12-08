@@ -548,7 +548,13 @@ function init() {
   const toggle = $('tut-toggle');
   if (toggle) {
     toggle.addEventListener('click', () => {
-      document.body.classList.toggle('tutorial-open');
+      const open = document.body.classList.toggle('tutorial-open');
+      if (open) document.querySelector('.tut-head').append(toggle);
+      else document.body.prepend(toggle);
+      toggle.textContent = open ? '×' : '?';
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Close tutorial' : 'Open tutorial');
+      toggle.focus({ preventScroll: true });
       render();
     });
   }

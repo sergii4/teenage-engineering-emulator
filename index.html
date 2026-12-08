@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <button class="tut-toggle" id="tut-toggle" aria-label="Toggle tutorial">?</button>
+  <button type="button" class="tut-toggle" id="tut-toggle" aria-label="Open tutorial" aria-controls="tutorial-panel" aria-expanded="false">?</button>
 
   <main class="layout">
     <aside class="tutorial" id="tutorial-panel">
@@ -18,8 +18,8 @@
           <button class="tab" data-path="7.2">7.2 seq</button>
           <button class="tab" data-path="free">free play</button>
         </div>
+        <div class="tut-progress" id="tut-progress">Step 1 of 16</div>
       </div>
-      <div class="tut-progress" id="tut-progress">Step 1 of 16</div>
       <div class="tut-hint" id="tut-hint"></div>
       <ol class="tut-steps" id="tut-steps"></ol>
       <div class="tut-foot">
