@@ -1,6 +1,6 @@
 // Follow displayed highlights with artwork-coordinate touches; fill range inputs separately.
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { installTestMicrophone } from './test-microphone-fixture.mjs';
 
@@ -61,7 +61,7 @@ try {
         for (const key of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(device[key] - baseline[key]) < 0.5, `${label}: device moved`);
         assert.ok(result.fits && result.pageFits && device.bottom <= height + 0.5, `${label}: overflow`);
         if (progress === 'Complete') {
-          assert.equal(hint, 'Congratulations! Select PLAY to enjoy your beat.');
+          assert.equal(hint, 'Congratulations! You can now play and download your beat.');
           assert.deepEqual(controls, ['play']);
           const notes = state.scene.length + state.scenes.flat().length;
           assert.ok(notes > 0, 'The completed beat must contain notes');
@@ -74,7 +74,7 @@ try {
             return { playing: state.playing, armed: state.armed };
           });
           assert.deepEqual(playback, { playing: true, armed: false });
-          assert.equal(await page.locator('.tut-hint').textContent(), 'Enjoy your beat! Select PLAY to stop.');
+          assert.equal(await page.locator('.tut-hint').textContent(), 'Enjoy your beat! Select PLAY to stop, or download it.');
           await page.touchscreen.tap(x, y);
           const stopped = await page.evaluate(async () => {
             const { state } = await import('./app.js');
@@ -82,6 +82,27 @@ try {
           });
           assert.deepEqual(stopped, { playing: false, notes });
           await page.screenshot({ path: `${shots}/${width}x${height}-${path}-complete.png` });
+          const completionHint = await page.locator('.tut-hint').textContent();
+          await page.evaluate(() => {
+            window.exportHintChanges = [];
+            window.exportHintObserver = new window.MutationObserver(() => {
+              window.exportHintChanges.push(document.querySelector('.tut-hint').textContent);
+            });
+            window.exportHintObserver.observe(document.querySelector('.tut-hint'), { childList: true, characterData: true, subtree: true });
+          });
+          const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#download-beat').tap()]);
+          const hintChanges = await page.evaluate(() => { window.exportHintObserver.disconnect(); return window.exportHintChanges; });
+          assert.ok(hintChanges.every(text => text === completionHint), 'Download must never replace the congratulations message');
+          assert.equal(await page.locator('.tut-hint').textContent(), completionHint);
+          assert.equal(download.suggestedFilename(), 'ep133-beat.wav');
+          const filename = `${shots}/${width}x${height}-${path}-beat.wav`;
+          await download.saveAs(filename);
+          const wav = readFileSync(filename);
+          assert.equal(wav.toString('ascii', 0, 4), 'RIFF');
+          assert.equal(wav.toString('ascii', 8, 12), 'WAVE');
+          assert.equal(wav.readUInt16LE(22), 2);
+          assert.equal(wav.readUInt32LE(24), 44100);
+          assert.ok(wav.subarray(44).some(value => value !== 0), 'Downloaded beat must contain sound');
           complete = true;
           break;
         }

@@ -14,8 +14,8 @@ test('bass pads use a lower register than melody pads', () => {
 for (const [path, stepIdx] of [['7.1', 16], ['7.2', 8]]) {
   test(`${path}: completion celebrates and offers playback`, () => {
     const state = Object.assign(createState(), { path, stepIdx });
-    assert.deepEqual(tutorialCue(state), { hint: 'Congratulations! Select PLAY to enjoy your beat.', controls: ['play'] });
+    assert.deepEqual(tutorialCue(state), { hint: 'Congratulations! You can now play and download your beat.', controls: ['play'] });
     state.playing = true;
-    assert.deepEqual(tutorialCue(state), { hint: 'Enjoy your beat! Select PLAY to stop.', controls: ['play'] });
+    assert.deepEqual(tutorialCue(state), { hint: 'Enjoy your beat! Select PLAY to stop, or download it.', controls: ['play'] });
   });
 }

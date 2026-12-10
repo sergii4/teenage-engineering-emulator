@@ -24,6 +24,7 @@ export function createState() {
     samplingPad: null,
     sampleStatus: 'idle',
     sampleError: '',
+    exportStatus: 'idle',
     fxLatched: false,
     faderActive: false,
     groups: { A: Array(12).fill(null), B: Array(12).fill(null), C: Array(12).fill(null), D: Array(12).fill(null) },

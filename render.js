@@ -86,14 +86,23 @@ export function renderSteps(state) {
   tutProgress().textContent = steps.length
     ? (current ? `Step ${state.stepIdx + 1} of ${steps.length}` : 'Complete')
     : 'Free play';
-  tutHint().textContent = state.path === 'free'
+  const hint = state.path === 'free'
     ? 'Free play — experiment with the controls. No validation.'
     : (cue ? cue.hint : 'Beat complete — try free play or reset.');
+  const complete = steps.length > 0 && !current;
+  const downloadAt = complete ? hint.indexOf('download') : -1;
+  $('tut-message').textContent = downloadAt < 0 ? hint : hint.slice(0, downloadAt);
+  $('download-beat').hidden = downloadAt < 0;
+  $('download-beat').textContent = downloadAt < 0 ? '' : 'download';
+  $('tut-download-suffix').textContent = downloadAt < 0 ? '' : hint.slice(downloadAt + 'download'.length);
+  tutHint().setAttribute('aria-busy', String(state.exportStatus === 'preparing'));
+  $('download-beat').setAttribute('aria-disabled', String(state.exportStatus === 'preparing'));
   tutSteps().innerHTML = steps.map((s, i) => {
     const cls = i < state.stepIdx ? 'done' : (i === state.stepIdx ? 'current' : '');
     return `<li class="${cls}"><span class="n">${i + 1}</span><span>${s.title}</span></li>`;
   }).join('');
   applyHighlight(cue ? cue.controls : null);
+  if (complete && $('beat-export-status').textContent !== hint) $('beat-export-status').textContent = hint;
 }
 
 export function renderFader(state) {

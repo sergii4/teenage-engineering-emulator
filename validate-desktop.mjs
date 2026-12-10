@@ -12,7 +12,7 @@ try {
     const page = await browser.newPage({ viewport: { width, height } });
     await page.goto(url, { waitUntil: 'networkidle' });
     let initial;
-    for (const state of ['closed', 'open', 'long-hint']) {
+    for (const state of ['closed', 'open', 'long-hint', 'complete-idle', 'complete-preparing', 'complete-error']) {
       if (state === 'open') await page.locator('#tut-toggle').click();
       if (state === 'long-hint') await page.evaluate(async () => {
         const { state } = await import('./app.js');
@@ -24,6 +24,13 @@ try {
         state.fx.A.type = 'compressor';
         render(state);
       });
+      if (state.startsWith('complete-')) await page.evaluate(async status => {
+        const { state } = await import('./app.js');
+        const { render } = await import('./render.js');
+        state.stepIdx = 16;
+        state.exportStatus = status;
+        render(state);
+      }, state.slice('complete-'.length));
       const result = await page.evaluate(() => {
         const box = el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, bottom: r.bottom, right: r.right }; };
         const panel = document.getElementById('tutorial-panel');

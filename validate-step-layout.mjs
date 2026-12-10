@@ -17,8 +17,10 @@ try {
       const { createState } = await import('./logic.js');
       const results = [];
       for (const [path, steps] of Object.entries(TUTORIALS)) {
-        for (let stepIdx = 0; stepIdx < steps.length; stepIdx++) {
-          const variants = steps[stepIdx].id === 'fx' ? [
+        for (let stepIdx = 0; stepIdx <= steps.length; stepIdx++) {
+          const variants = stepIdx === steps.length
+            ? ['idle', 'preparing', 'error'].map(exportStatus => ({ exportStatus }))
+            : steps[stepIdx].id === 'fx' ? [
             {}, { mode: 'fx' }, { mode: 'fx', playing: true },
             ...['delay', 'reverb', 'distortion', 'chorus', 'filter', 'compressor'].map(type => ({
               mode: 'fx', playing: true, flags: { fxAuditioned: true },

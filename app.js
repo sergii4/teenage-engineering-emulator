@@ -1,6 +1,7 @@
 // EP–133 K.O.II emulator — state, sequencer, tutorial engine.
 import { AudioEngine } from './audio.js';
 import { MicrophoneRecorder } from './microphone.js';
+import { renderBeat, playRecordedNote } from './beat-export.js';
 
 import {
   padMidi, BPM,
@@ -18,6 +19,7 @@ let countTimer = null;
 let sampleRequest = 0;
 let sampleStartedAt = 0;
 let recordUsed = false;
+let beatExportRequest = 0;
 
 // ---------- helpers ----------
 const $ = (id) => document.getElementById(id);
@@ -25,6 +27,38 @@ function setFlag(name) { state.flags[name] = true; }
 function isFxLesson() { return TUTORIALS[state.path]?.[state.stepIdx]?.id === 'fx'; }
 
 function render() { renderView(state); checkTutorial(); }
+
+function clearBeatExport() {
+  beatExportRequest++;
+  state.exportStatus = 'idle';
+}
+
+async function downloadBeat() {
+  if (state.exportStatus === 'preparing') return;
+  const request = ++beatExportRequest;
+  state.exportStatus = 'preparing';
+  render();
+  try {
+    const blob = await renderBeat(state, { masterGain: Number($('knob-vol').value) / 100 });
+    if (request !== beatExportRequest) return;
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    try {
+      link.href = url;
+      link.download = 'ep133-beat.wav';
+      document.body.append(link);
+      link.click();
+    } finally {
+      link.remove();
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 30000);
+    }
+    state.exportStatus = 'idle';
+  } catch {
+    if (request !== beatExportRequest) return;
+    state.exportStatus = 'error';
+  }
+  render();
+}
 
 // ---------- tutorial advance ----------
 function checkTutorial() {
@@ -220,12 +254,7 @@ function samplePadUp(i) {
 function stepMs() { return (60 / BPM) * 1000 / 4; } // 1/16
 
 function playStep(step) {
-  for (const n of stepNotes(state.scenes, state.scene, step)) {
-    const fx = state.fx[n.group];
-    if (n.cat === 'drums') audio.playDrum(n.sample, { fx });
-    else if (n.cat === 'sample') audio.playSample(state.groups[n.group][n.pad]?.buffer, { fx });
-    else audio.playNote(n.sample, n.midi ?? padMidi(0, n.cat), n.cat, { fx });
-  }
+  for (const note of stepNotes(state.scenes, state.scene, step)) playRecordedNote(audio, note, state.groups, state.fx);
 }
 
 function startLoop() {
@@ -519,6 +548,8 @@ function init() {
     render();
   });
 
+  $('download-beat').addEventListener('click', event => { event.preventDefault(); void downloadBeat(); });
+
   // path tabs
   const setPathClass = () => {
     document.body.classList.toggle('free-play', state.path === 'free');
@@ -534,6 +565,7 @@ function init() {
       state.lastNote = null;
       state.fxLatched = false;
       state.selectedGroups = {};
+      clearBeatExport();
       state.path = tab.dataset.path;
       state.stepIdx = 0;
       state.flags = {};
@@ -567,6 +599,7 @@ function init() {
 }
 
 function reset() {
+  clearBeatExport();
   state.mode = 'main';
   state.project = 6;
   cancelSampling();
@@ -619,6 +652,7 @@ function initProjectSelect() {
     padEl.addEventListener('pointerdown', () => {
       const armed = mainHeld || state.projectSelectArmed;
       if (armed && state.mode === 'main') {
+        clearBeatExport();
         state.project = 6 + (i - 5);
         state.projectSelected = true;
         state.selectedGroups = {};

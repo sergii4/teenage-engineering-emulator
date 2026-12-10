@@ -21,7 +21,7 @@ function setup() {
     createOscillator() { return node(); }
     createBuffer(ch, len) {
       const channels = Array.from({ length: ch }, () => new Float32Array(len));
-      return { duration: len / this.sampleRate, length: len, numberOfChannels: ch, getChannelData: i => channels[i] };
+      return { duration: len / this.sampleRate, length: len, sampleRate: this.sampleRate, numberOfChannels: ch, getChannelData: i => channels[i] };
     }
     async decodeAudioData() { return this.createBuffer(1, 44100); }
     createBufferSource() { return node(); }
@@ -72,6 +72,125 @@ async function importApp() {
   url.search = `?t=${Date.now()}`;
   return import(url.href);
 }
+
+function installOfflineExport(dom, renderBuffer) {
+  dom.window.File = globalThis.File;
+  dom.window.OfflineAudioContext = class extends dom.window.AudioContext {
+    constructor(channels, length, rate) {
+      super();
+      this.sampleRate = rate;
+      this.buffer = this.createBuffer(channels, length);
+    }
+    startRendering() { return renderBuffer ? renderBuffer(this.buffer) : Promise.resolve(this.buffer); }
+  };
+}
+
+function finishedBeat(state, click) {
+  state.stepIdx = 16;
+  state.scenes = [[{ group: 'A', cat: 'drums', sample: 'kick', pad: 6, step: 0 }]];
+  click(document.getElementById('btn-main'));
+}
+
+function browserDownloads(dom) {
+  const result = { files: [], downloads: [], revoked: [], cleanups: [] };
+  dom.window.URL.createObjectURL = blob => { result.files.push(blob); return 'blob:finished-beat'; };
+  dom.window.URL.revokeObjectURL = url => result.revoked.push(url);
+  const click = dom.window.HTMLAnchorElement.prototype.click;
+  dom.window.HTMLAnchorElement.prototype.click = function () {
+    if (this.download) result.downloads.push({ name: this.download, url: this.href });
+    else click.call(this);
+  };
+  const timeout = dom.window.setTimeout.bind(dom.window);
+  dom.window.setTimeout = (fn, delay) => {
+    if (delay === 30000) { result.cleanups.push(fn); return 0; }
+    return timeout(fn, delay);
+  };
+  return result;
+}
+
+test('one download tap saves a WAV without changing Congratulations or opening app sharing', async () => {
+  const dom = setup();
+  installOfflineExport(dom);
+  const downloads = browserDownloads(dom);
+  let shares = 0;
+  dom.window.navigator.canShare = () => true;
+  dom.window.navigator.share = async () => { shares++; };
+  const { state } = await importApp();
+  finishedBeat(state, clickSetup(dom).click);
+  const link = document.getElementById('download-beat');
+  const hint = document.querySelector('.tut-hint').textContent;
+  link.click();
+  assert.equal(state.exportStatus, 'preparing');
+  assert.equal(link.hidden, false);
+  assert.equal(document.querySelector('.tut-hint').textContent, hint);
+  await sleep(0);
+  assert.equal(downloads.downloads.length, 1);
+  assert.deepEqual(downloads.downloads[0], { name: 'ep133-beat.wav', url: 'blob:finished-beat' });
+  assert.equal(downloads.files[0].type, 'audio/wav');
+  const header = new DataView(await downloads.files[0].arrayBuffer());
+  assert.equal(header.getUint32(24, true), 44100);
+  assert.equal(header.getUint16(22, true), 2);
+  assert.equal(state.exportStatus, 'idle');
+  assert.equal(document.querySelector('.tut-hint').textContent, hint);
+  assert.equal(shares, 0);
+  downloads.cleanups.forEach(cleanup => cleanup());
+  assert.deepEqual(downloads.revoked, ['blob:finished-beat']);
+});
+
+test('repeat taps during WAV preparation do not start another render or download', async () => {
+  const dom = setup();
+  let finish, rendered, renders = 0;
+  installOfflineExport(dom, buffer => {
+    rendered = buffer; renders++;
+    return new Promise(resolve => { finish = resolve; });
+  });
+  const downloads = browserDownloads(dom);
+  const { state } = await importApp();
+  finishedBeat(state, clickSetup(dom).click);
+  const link = document.getElementById('download-beat');
+  link.click();
+  link.click();
+  assert.equal(renders, 1);
+  assert.equal(downloads.downloads.length, 0);
+  assert.match(document.querySelector('.tut-hint').textContent, /^Congratulations!/);
+  finish(rendered);
+  await sleep(0);
+  assert.equal(downloads.downloads.length, 1);
+  assert.equal(state.exportStatus, 'idle');
+});
+
+test('reset ignores a WAV preparation result that arrives later', async () => {
+  const dom = setup();
+  let finish, rendered;
+  installOfflineExport(dom, buffer => { rendered = buffer; return new Promise(resolve => { finish = resolve; }); });
+  const downloads = browserDownloads(dom);
+  const { state } = await importApp();
+  finishedBeat(state, clickSetup(dom).click);
+  document.getElementById('download-beat').click();
+  assert.equal(state.exportStatus, 'preparing');
+  document.getElementById('reset-btn').click();
+  finish(rendered);
+  await sleep(0);
+  assert.equal(state.exportStatus, 'idle');
+  assert.equal(document.getElementById('download-beat').hidden, true);
+  assert.equal(downloads.downloads.length, 0);
+});
+
+test('failed download keeps Congratulations and permits a one-tap retry', async () => {
+  const dom = setup();
+  const downloads = browserDownloads(dom);
+  const { state } = await importApp();
+  finishedBeat(state, clickSetup(dom).click);
+  document.getElementById('download-beat').click();
+  await sleep(0);
+  assert.equal(state.exportStatus, 'error');
+  assert.match(document.querySelector('.tut-hint').textContent, /^Congratulations!.*Download failed/);
+  installOfflineExport(dom);
+  document.getElementById('download-beat').click();
+  await sleep(0);
+  assert.equal(state.exportStatus, 'idle');
+  assert.equal(downloads.downloads.length, 1);
+});
 
 test('a fresh project keeps the guide closed until Learn is selected', async () => {
   const dom = setup();

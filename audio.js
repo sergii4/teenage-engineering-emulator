@@ -13,13 +13,17 @@ export class AudioEngine {
       const AC = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AC();
       this.initOutput();
-      const len = this.ctx.sampleRate;
-      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-      const d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-      this.noise = buf;
+      this.initNoise();
     }
     if (this.ctx.state === 'suspended' && typeof this.ctx.startRendering !== 'function') this.ctx.resume();
+  }
+
+  initNoise() {
+    const len = this.ctx.sampleRate;
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this.noise = buf;
   }
 
   // Keep the level control before protection so all sources and effects are covered.

@@ -109,7 +109,8 @@ export function tutorialCue(state) {
   const steps = state.path === '7.1' ? STEPS_71 : state.path === '7.2' ? STEPS_72 : [];
   const step = steps[state.stepIdx];
   if (!step) return steps.length ? {
-    hint: state.playing ? 'Enjoy your beat! Select PLAY to stop.' : 'Congratulations! Select PLAY to enjoy your beat.',
+    hint: (state.playing ? 'Enjoy your beat! Select PLAY to stop, or download it.' : 'Congratulations! You can now play and download your beat.')
+      + (state.exportStatus === 'error' ? ' Download failed. Please try again.' : ''),
     controls: ['play'],
   } : null;
   if (step.id === 'new-project') {
